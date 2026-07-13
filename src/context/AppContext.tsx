@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { orders as initialOrders, Order, OrderStatus } from '../data/mockOrders';
+import { Order, OrderStatus } from '../data/mockOrders';
 import { tables as initialTables, RestaurantTable } from '../data/mockData';
 import { menuItems as initialMenuItems, MenuItem } from '../data/mockMenu';
+import { supabase } from '../lib/supabaseClient';
 
 export interface CartItem {
   id: string;
@@ -78,8 +79,31 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+// Helper: convert a flat Supabase row into the nested Order shape used by the UI
+const rowToOrder = (row: Record<string, unknown>): Order => ({
+  id: row.id as string,
+  orderNumber: row.order_number as string,
+  customer: { name: row.customer_name as string, phone: (row.customer_phone as string) ?? '' },
+  items: (row.items as Order['items']) ?? [],
+  orderType: row.order_type as Order['orderType'],
+  status: row.status as Order['status'],
+  priority: row.priority as Order['priority'],
+  paymentStatus: row.payment_status as Order['paymentStatus'],
+  paymentMethod: row.payment_method as string | undefined,
+  total: row.total as number,
+  tax: row.tax as number,
+  discount: row.discount as number,
+  estimatedTime: row.estimated_time as number,
+  chef: row.chef as string | undefined,
+  waiter: row.waiter as string | undefined,
+  table: row.table as number | undefined,
+  notes: row.notes as string | undefined,
+  createdAt: row.created_at as string,
+  updatedAt: row.updated_at as string,
+});
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [tables, setTables] = useState<RestaurantTable[]>(initialTables);
   const [menuItems, setMenuItems] = useState<MenuItem[]>(initialMenuItems);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -93,7 +117,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved ? JSON.parse(saved) : null;
   });
 
-  // Seed default demo accounts into localStorage if not exist
+  // ── Supabase: initial fetch + real-time subscription for orders ──────────
+  useEffect(() => {
+    // 1. Fetch all existing orders from Supabase
+    supabase
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (error) {
+          console.error('Error fetching orders from Supabase:', error.message);
+        } else if (data) {
+          setOrders(data.map(rowToOrder));
+        }
+      });
+
+    // 2. Subscribe to real-time INSERT / UPDATE events on the orders table
+    const channel = supabase
+      .channel('orders-realtime')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'orders' },
+        (payload) => {
+          setOrders(prev => [rowToOrder(payload.new as Record<string, unknown>), ...prev]);
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'orders' },
+        (payload) => {
+          setOrders(prev =>
+            prev.map(o => (o.id === (payload.new as Record<string, unknown>).id ? rowToOrder(payload.new as Record<string, unknown>) : o))
+          );
+        }
+      )
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, []);
+
+  // ── Seed default demo accounts into localStorage if not exist ─────────────
   useEffect(() => {
     const savedUsers = localStorage.getItem('restaurantOS_users');
     if (!savedUsers) {
@@ -159,23 +222,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, [orders]);
 
-  const addOrder = (order: Order) => {
+  const addOrder = async (order: Order) => {
+    // Optimistic local update
     setOrders(prev => [order, ...prev]);
+    // Persist to Supabase (real-time will sync to admin)
+    const { error } = await supabase.from('orders').insert({
+      id: order.id,
+      order_number: order.orderNumber,
+      customer_name: order.customer.name,
+      customer_phone: order.customer.phone,
+      items: order.items,
+      order_type: order.orderType,
+      status: order.status,
+      priority: order.priority,
+      payment_status: order.paymentStatus,
+      payment_method: order.paymentMethod,
+      total: order.total,
+      tax: order.tax,
+      discount: order.discount,
+      estimated_time: order.estimatedTime,
+      chef: order.chef,
+      waiter: order.waiter,
+      table: order.table,
+      notes: order.notes,
+      created_at: order.createdAt,
+      updated_at: order.updatedAt,
+    });
+    if (error) console.error('Failed to save order to Supabase:', error.message);
   };
 
-  const updateOrderStatus = (orderId: string, status: OrderStatus, chef?: string, waiter?: string) => {
+  const updateOrderStatus = async (orderId: string, status: OrderStatus, chef?: string, waiter?: string) => {
+    // Optimistic local update
     setOrders(prev => prev.map(o => {
       if (o.id === orderId) {
-        return {
-          ...o,
-          status,
-          ...(chef && { chef }),
-          ...(waiter && { waiter }),
-          updatedAt: new Date().toISOString(),
-        };
+        return { ...o, status, ...(chef && { chef }), ...(waiter && { waiter }), updatedAt: new Date().toISOString() };
       }
       return o;
     }));
+    // Persist to Supabase
+    const updates: Record<string, unknown> = { status, updated_at: new Date().toISOString() };
+    if (chef) updates.chef = chef;
+    if (waiter) updates.waiter = waiter;
+    const { error } = await supabase.from('orders').update(updates).eq('id', orderId);
+    if (error) console.error('Failed to update order in Supabase:', error.message);
   };
 
   const addReservation = (res: Omit<Reservation, 'id' | 'status' | 'isVIP'>) => {
