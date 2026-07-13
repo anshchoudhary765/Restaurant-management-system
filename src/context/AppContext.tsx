@@ -47,7 +47,7 @@ export interface UserProfile {
   membership: 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond';
   loyaltyPoints: number;
   lifetimeSpend: number;
-  role: 'admin' | 'customer';
+  role: 'admin' | 'manager' | 'kitchen_staff' | 'customer';
   password?: string;
 }
 
@@ -74,7 +74,7 @@ interface AppContextType {
   addLoyaltyPoints: (points: number) => void;
   login: (usernameOrEmail: string, password: string) => Promise<boolean>;
   logout: () => void;
-  signup: (name: string, email: string, phone: string, password: string, role?: 'admin' | 'customer') => void;
+  signup: (name: string, email: string, phone: string, password: string, role?: 'admin' | 'manager' | 'kitchen_staff' | 'customer') => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -172,6 +172,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           loyaltyPoints: 5000,
           lifetimeSpend: 250000,
           role: 'admin',
+          password: '123'
+        },
+        {
+          name: 'Restaurant Manager',
+          email: 'manager',
+          phone: '+91 99999 77777',
+          membership: 'gold',
+          loyaltyPoints: 0,
+          lifetimeSpend: 0,
+          role: 'manager',
+          password: '123'
+        },
+        {
+          name: 'Chef Ravi (Kitchen Staff)',
+          email: 'kitchen',
+          phone: '+91 99999 66666',
+          membership: 'bronze',
+          loyaltyPoints: 0,
+          lifetimeSpend: 0,
+          role: 'kitchen_staff',
           password: '123'
         },
         {
@@ -374,7 +394,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.removeItem('restaurantOS_currentUser');
   };
 
-  const signup = (name: string, email: string, phone: string, password: string, role: 'admin' | 'customer' = 'customer') => {
+  const signup = (name: string, email: string, phone: string, password: string, role: 'admin' | 'manager' | 'kitchen_staff' | 'customer' = 'customer') => {
     const newUser: UserProfile = {
       name,
       email,

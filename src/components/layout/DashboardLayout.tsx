@@ -1,13 +1,43 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import TopNav from './TopNav';
 import CommandPalette from '../ui/CommandPalette';
+import { useApp } from '../../context/AppContext';
 
 const DashboardLayout: React.FC = () => {
+  const { currentUser } = useApp();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+
+  // Route guard: routes only kitchen_staff can access
+  const kitchenOnlyRoutes = ['/admin/kitchen', '/admin/menu', '/admin/inventory'];
+  // Routes that require admin only
+  const adminOnlyRoutes = ['/admin/finance', '/admin/reports', '/admin/analytics', '/admin/marketing', '/admin/settings', '/admin/help', '/admin/notifications'];
+
+  useEffect(() => {
+    if (!currentUser) {
+      navigate('/login');
+      return;
+    }
+    if (currentUser.role === 'customer') {
+      navigate('/');
+      return;
+    }
+    // Kitchen staff can only access their allowed routes
+    if (currentUser.role === 'kitchen_staff') {
+      const isAllowed = kitchenOnlyRoutes.some(r => location.pathname.startsWith(r));
+      if (!isAllowed) { navigate('/admin/kitchen'); return; }
+    }
+    // Manager cannot access admin-only routes
+    if (currentUser.role === 'manager') {
+      const isRestricted = adminOnlyRoutes.some(r => location.pathname.startsWith(r));
+      if (isRestricted) { navigate('/admin'); return; }
+    }
+  }, [currentUser, location.pathname, navigate]);
 
   const toggleSidebar = useCallback(() => {
     setSidebarCollapsed(prev => !prev);

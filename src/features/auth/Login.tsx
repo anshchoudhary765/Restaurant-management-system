@@ -30,17 +30,20 @@ const Login: React.FC = () => {
 
     try {
       if (mode === 'signin') {
-        const success = await login(email, password);
-        if (success) {
-          // If logged in as admin, redirect to admin panel, otherwise follow requested redirect path
-          if (email.toLowerCase() === 'admin') {
-            navigate('/admin');
+          const success = await login(email, password);
+          if (success) {
+            const savedUser = localStorage.getItem('restaurantOS_currentUser');
+            const user = savedUser ? JSON.parse(savedUser) : null;
+            if (user?.role === 'admin' || user?.role === 'manager') {
+              navigate('/admin');
+            } else if (user?.role === 'kitchen_staff') {
+              navigate('/admin/kitchen');
+            } else {
+              navigate(redirect);
+            }
           } else {
-            navigate(redirect);
+            setErrorMessage('Invalid username/email or password.');
           }
-        } else {
-          setErrorMessage('Invalid username/email or password.');
-        }
       } else {
         // Sign up
         if (!name || !email || !phone || !password) {
@@ -186,10 +189,16 @@ const Login: React.FC = () => {
         <div className={styles.demoCredentialsBox}>
           <div className={styles.demoTitle}>💡 Developer Demo Credentials</div>
           <div className={styles.demoRow}>
-            <span>Admin Suite Login:</span> <strong>admin</strong> / <strong>123</strong>
+            <span>👑 Admin:</span> <strong>admin</strong> / <strong>123</strong>
           </div>
           <div className={styles.demoRow}>
-            <span>Customer Checkout:</span> <strong>customer</strong> / <strong>123</strong>
+            <span>🏢 Manager:</span> <strong>manager</strong> / <strong>123</strong>
+          </div>
+          <div className={styles.demoRow}>
+            <span>👨‍🍳 Kitchen Staff:</span> <strong>kitchen</strong> / <strong>123</strong>
+          </div>
+          <div className={styles.demoRow}>
+            <span>🛍️ Customer:</span> <strong>customer</strong> / <strong>123</strong>
           </div>
         </div>
       </div>
