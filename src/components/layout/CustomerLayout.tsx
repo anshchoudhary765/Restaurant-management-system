@@ -5,10 +5,13 @@ import { useApp } from '../../context/AppContext';
 import styles from './CustomerLayout.module.css';
 
 const CustomerLayout: React.FC = () => {
-  const { cart, removeFromCart, updateCartQty, userProfile, currentUser, logout } = useApp();
+  const { cart, removeFromCart, updateCartQty, userProfile, currentUser, logout, orders } = useApp();
   const [scrolled, setScrolled] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
+
+  // Find if there's an active order to show tracking link
+  const activeOrder = orders.find(o => ['pending', 'accepted', 'preparing', 'ready'].includes(o.status));
   
   // Accessibility states
   const [highContrast, setHighContrast] = useState(false);
@@ -80,6 +83,11 @@ const CustomerLayout: React.FC = () => {
           <NavLink to="/gift-cards" className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}>Gift Cards</NavLink>
           <NavLink to="/locations" className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}>Locations</NavLink>
           <NavLink to="/reviews" className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}>Reviews</NavLink>
+          {activeOrder && (
+            <NavLink to={`/track/${activeOrder.id}`} className={styles.navLink} style={{ color: 'var(--orange-500)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <Flame size={14} /> Live Track Order
+            </NavLink>
+          )}
           {currentUser?.role === 'admin' && (
             <NavLink to="/admin" className={styles.navLink} style={{ color: 'var(--primary)' }}>Admin Suite</NavLink>
           )}
