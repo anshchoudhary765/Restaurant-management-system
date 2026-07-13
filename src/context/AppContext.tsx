@@ -139,7 +139,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'orders' },
         (payload) => {
-          setOrders(prev => [rowToOrder(payload.new as Record<string, unknown>), ...prev]);
+          setOrders(prev => {
+            if (prev.some(o => o.id === (payload.new as Record<string, unknown>).id)) return prev;
+            return [rowToOrder(payload.new as Record<string, unknown>), ...prev];
+          });
         }
       )
       .on(
