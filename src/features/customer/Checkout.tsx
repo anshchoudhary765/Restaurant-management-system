@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { CreditCard, ShoppingBag, MapPin, Trash2, ArrowRight, ShieldCheck, CheckCircle2, Minus, Plus, Wallet } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import styles from './Checkout.module.css';
+import MockPaymentGateway from '../../components/payment/MockPaymentGateway';
 
 type Step = 'cart' | 'address' | 'payment' | 'success';
 
@@ -29,6 +30,7 @@ const Checkout: React.FC = () => {
   const [coupon, setCoupon] = useState('');
   const [discountPercent, setDiscountPercent] = useState(0);
   const [redeemPoints, setRedeemPoints] = useState(false);
+  const [showPaymentGateway, setShowPaymentGateway] = useState(false);
   const [placedOrderId, setPlacedOrderId] = useState<string | null>(null);
 
   // Sync inputs with user changes
@@ -66,6 +68,15 @@ const Checkout: React.FC = () => {
   const handlePlaceOrder = () => {
     if (cart.length === 0) return;
 
+    if (payment === 'online') {
+      setShowPaymentGateway(true);
+      return;
+    }
+
+    processOrder(null);
+  };
+
+  const processOrder = (transactionId: string | null) => {
     const orderId = `ORD00${Date.now().toString().slice(-4)}`;
     const orderNumber = `#${Math.floor(1000 + Math.random() * 9000)}`;
 
@@ -83,6 +94,7 @@ const Checkout: React.FC = () => {
       tax: taxes,
       discount: couponDiscount + loyaltyPointsRedeemValue,
       estimatedTime: 25,
+      notes: transactionId ? `Paid via Online Gateway. Txn: ${transactionId}` : undefined,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -101,6 +113,7 @@ const Checkout: React.FC = () => {
     setPlacedOrderId(orderId);
     clearCart();
     setStep('success');
+    setShowPaymentGateway(false);
   };
 
   return (
@@ -414,6 +427,14 @@ const Checkout: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {showPaymentGateway && (
+        <MockPaymentGateway
+          amount={grandTotal}
+          onSuccess={(txnId) => processOrder(txnId)}
+          onClose={() => setShowPaymentGateway(false)}
+        />
       )}
     </div>
   );
