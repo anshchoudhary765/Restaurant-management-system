@@ -8,7 +8,7 @@ import {
   Bell, Settings, HelpCircle, LogOut, ChevronsLeft
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import styles from './Sidebar.module.css';
+import styles from './Sidebar.module.css'; // terracotta theme v2
 
 interface NavItemData {
   path: string;

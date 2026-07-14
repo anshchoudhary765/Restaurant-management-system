@@ -5,7 +5,7 @@ import {
   Phone, Printer, Edit, ChefHat, Eye, MoreVertical, Timer
 } from 'lucide-react';
 import { orders, Order, OrderStatus } from '../../data/mockOrders';
-import styles from './Orders.module.css';
+import styles from './Orders.module.css'; // terracotta theme v2
 
 const statusTabs: { key: OrderStatus | 'all'; label: string; icon: React.ReactNode }[] = [
   { key: 'all', label: 'All Orders', icon: <ShoppingCart size={16} /> },
