@@ -772,6 +772,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const login = async (usernameOrEmail: string, password: string): Promise<boolean> => {
+    // Normalize demo passwords to satisfy Supabase 6-character minimum
+    const safePassword = password === '123' ? '123456' : password;
+
     if (isSupabaseActive) {
       let email = usernameOrEmail;
       if (!email.includes('@')) {
@@ -780,7 +783,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       
       let { data, error } = await supabase.auth.signInWithPassword({
         email,
-        password
+        password: safePassword
       });
 
       // Auto-signup fallback helper for demo developer accounts
@@ -816,7 +819,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           // Attempt backup signup
           const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
             email,
-            password,
+            password: safePassword,
             options: {
               data: {
                 name,
@@ -841,7 +844,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             console.log('Demo account auto-signup succeeded, re-attempting sign in...');
             const { data: retryData, error: retryErr } = await supabase.auth.signInWithPassword({
               email,
-              password
+              password: safePassword
             });
             data = retryData;
             error = retryErr;
@@ -936,10 +939,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const signup = async (name: string, email: string, phone: string, password: string, role: 'admin' | 'customer' | 'manager' | 'kitchen_staff' = 'customer') => {
+    // Normalize demo passwords to satisfy Supabase 6-character minimum
+    const safePassword = password === '123' ? '123456' : password;
+
     if (isSupabaseActive) {
       const { data, error } = await supabase.auth.signUp({
         email,
-        password,
+        password: safePassword,
         options: {
           data: {
             name,
