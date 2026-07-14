@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Search, Plus, Minus, Trash2, CreditCard, Smartphone, Banknote, Wallet, Gift, QrCode, Printer, Mail, Pause, RotateCcw, X } from 'lucide-react';
-import { menuItems, menuCategories } from '../../data/mockMenu';
+import { menuCategories } from '../../data/mockMenu';
+import { useApp } from '../../context/AppContext';
+import { getDishImage } from '../../utils/imageMapper';
 import styles from './POS.module.css';
 
 interface CartItem {
@@ -11,6 +13,7 @@ interface CartItem {
 }
 
 const POS: React.FC = () => {
+  const { menuItems } = useApp();
   const [activeCategory, setActiveCategory] = useState('all');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState('');
@@ -78,7 +81,16 @@ const POS: React.FC = () => {
         <div className={styles.itemsGrid}>
           {filteredItems.map(item => (
             <button key={item.id} className={`${styles.menuItem} ${!item.inStock ? styles.outOfStock : ''}`} onClick={() => item.inStock && addToCart(item)}>
-              <div className={styles.menuItemImage}>{item.image}</div>
+              <div className={styles.menuItemImage}>
+                {(() => {
+                  const resolvedImage = getDishImage(item.name, item.image);
+                  return resolvedImage ? (
+                    <img src={resolvedImage} alt={item.name} />
+                  ) : (
+                    <span>{item.image || '🍛'}</span>
+                  );
+                })()}
+              </div>
               <div className={styles.menuItemInfo}>
                 <span className={styles.menuItemName}>{item.name}</span>
                 <span className={styles.menuItemPrice}>₹{item.price}</span>
