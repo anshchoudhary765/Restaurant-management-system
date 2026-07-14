@@ -831,14 +831,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             options: {
               data: {
                 name,
-                phone: '+91 98765 00000'
+                phone: '+91 98765 00000',
+                role
               }
             }
           });
 
           if (!signUpErr && signUpData?.user) {
             // Seed the profile record in the database
-            await supabase.from('profiles').insert({
+            await supabase.from('profiles').upsert({
               id: signUpData.user.id,
               name,
               phone: '+91 98765 00000',
@@ -887,7 +888,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                        email.toLowerCase().startsWith('cashier') ? 'Demo Cashier' : 
                        email.toLowerCase().startsWith('waiter') ? 'Demo Waiter' : 'Demo Customer';
 
-          const { data: newProfile, error: profileErr } = await supabase.from('profiles').insert({
+          const { data: newProfile, error: profileErr } = await supabase.from('profiles').upsert({
             id: data.user.id,
             name,
             phone: '+91 98765 00000',
@@ -963,7 +964,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         options: {
           data: {
             name,
-            phone
+            phone,
+            role
           }
         }
       });
@@ -987,7 +989,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
 
         // Seed the profile record in the database
-        await supabase.from('profiles').insert({
+        await supabase.from('profiles').upsert({
           id: data.user.id,
           name,
           phone,
