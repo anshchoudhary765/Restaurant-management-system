@@ -134,7 +134,7 @@
   align-items: center;
   gap: var(--space-1);
   border-radius: var(--radius-full);
-  border: 1px solid var(--border-primary);
+  border: 1.5px solid var(--border-primary);
   background: var(--bg-card);
   padding: 8px var(--space-4);
   font-size: var(--text-sm);
@@ -142,19 +142,22 @@
   color: var(--text-secondary);
   cursor: pointer;
   box-shadow: var(--shadow-xs);
-  transition: all var(--duration-fast) var(--ease-out);
+  transition: all 250ms var(--ease-spring);
 }
 
 .catBtn:hover {
-  border-color: var(--primary-hover);
+  border-color: var(--primary);
   color: var(--text-primary);
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: var(--shadow-sm);
 }
 
 .catBtnActive {
   background: var(--primary);
   border-color: var(--primary);
   color: white;
-  box-shadow: var(--shadow-glow);
+  box-shadow: 0 8px 20px -6px rgba(224, 90, 71, 0.4);
+  transform: scale(1.05);
 }
 
 .catIcon {

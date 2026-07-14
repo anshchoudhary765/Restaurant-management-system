@@ -4,8 +4,8 @@
 
 :root {
   /* ---- Background Colors ---- */
-  --bg-primary: #FAF7F2;
-  --bg-secondary: #F2EFE9;
+  --bg-primary: #FAF8F5;
+  --bg-secondary: #F2EEE7;
   --bg-card: #FFFFFF;
   --bg-card-hover: #FCFAF7;
   --bg-elevated: #FFFFFF;
@@ -52,15 +52,15 @@
   --pink-500: #EC4899;
 
   /* ---- Primary (Terracotta / Copper) ---- */
-  --primary: #E05E2B;
-  --primary-hover: #E87948;
-  --primary-active: #C84D1C;
-  --primary-glow: rgba(224, 94, 43, 0.15);
-  --primary-glow-strong: rgba(224, 94, 43, 0.28);
-  --primary-subtle: rgba(224, 94, 43, 0.06);
+  --primary: #E05A47;
+  --primary-hover: #E87262;
+  --primary-active: #C64738;
+  --primary-glow: rgba(224, 90, 71, 0.15);
+  --primary-glow-strong: rgba(224, 90, 71, 0.28);
+  --primary-subtle: rgba(224, 90, 71, 0.06);
 
   /* ---- Text Colors ---- */
-  --text-primary: #1E293B;
+  --text-primary: #1E1B18;
   --text-secondary: #64748B;
   --text-muted: #8A99AD;
   --text-disabled: #CBD5E1;
@@ -68,15 +68,15 @@
   --text-link: var(--primary);
 
   /* ---- Border Colors ---- */
-  --border-primary: #E5E0D8;
-  --border-secondary: #D5CFC5;
+  --border-primary: #E5E2DC;
+  --border-secondary: #D8D4CC;
   --border-hover: #C5BEB3;
   --border-active: var(--primary);
   --border-error: var(--red-500);
 
   /* ---- Glassmorphism ---- */
-  --glass-bg: rgba(250, 247, 242, 0.75);
-  --glass-bg-hover: rgba(250, 247, 242, 0.90);
+  --glass-bg: rgba(250, 248, 245, 0.8);
+  --glass-bg-hover: rgba(250, 248, 245, 0.93);
   --glass-border: rgba(229, 224, 216, 0.5);
   --glass-shadow: 0 8px 32px rgba(12, 10, 9, 0.05);
 
@@ -108,8 +108,8 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
-  --radius-2xl: 20px;
-  --radius-3xl: 24px;
+  --radius-2xl: 24px;
+  --radius-3xl: 32px;
   --radius-full: 9999px;
 
   /* ---- Typography ---- */
