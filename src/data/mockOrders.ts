@@ -8,6 +8,7 @@ export type PaymentStatus = 'paid' | 'unpaid' | 'partial' | 'refunded';
 export type Priority = 'normal' | 'high' | 'urgent';
 
 export interface OrderItem {
+  menuItemId?: string;
   name: string;
   quantity: number;
   price: number;
@@ -19,6 +20,7 @@ export interface Order {
   id: string;
   orderNumber: string;
   customer: { name: string; phone: string; avatar?: string };
+  customer_id?: string;
   items: OrderItem[];
   orderType: OrderType;
   status: OrderStatus;

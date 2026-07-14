@@ -192,3 +192,55 @@
   .headerActions { width: 100%; flex-wrap: wrap; }
   .searchBox input { width: 120px; }
 }
+
+/* ---- Payment Info Alignment & Badges ---- */
+.cardPaymentInfo {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.paymentRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.paymentMethod {
+  color: var(--text-primary);
+}
+
+.paymentStatus {
+  font-size: 9px;
+  font-weight: var(--weight-bold);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.paymentStatus.paid {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--emerald-400);
+}
+
+.paymentStatus.unpaid {
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--orange-400);
+}
+
+.cardNotes {
+  font-style: italic;
+  font-size: 11px;
+  color: var(--text-muted);
+  border-top: 1px dashed var(--border-primary);
+  padding-top: var(--space-2);
+  margin-top: var(--space-1);
+}

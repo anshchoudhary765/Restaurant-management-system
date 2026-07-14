@@ -345,12 +345,137 @@ table {
 }
 
 /* Target the n8n floating button */
-.n8n-chat-window-toggle {
+.n8n-chat-window-toggle,
+.n8n-chat-button, 
+#n8n-chat-button,
+[class*="n8n-chat-button"] {
   animation: chatbotPulse 2.5s ease-out infinite !important;
 }
 
-.n8n-chat-window-toggle:hover {
+.n8n-chat-window-toggle:hover,
+.n8n-chat-button:hover,
+#n8n-chat-button:hover,
+[class*="n8n-chat-button"]:hover {
   animation: none !important;
   transform: scale(1.08) !important;
   transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
+
+/* =========================================================================
+   n8n Live Chat Bot Custom Styles & Graphical Overrides
+   ========================================================================= */
+:root {
+  /* n8n native format variables (prefixed with chat--) */
+  --chat--primary-color: #E05E2B !important;
+  --chat--primary-hover-color: #E87948 !important;
+  --chat--color-text: #1E293B !important;
+  --chat--color-background: #FAF7F2 !important;
+  --chat--color-border: #E8E5DF !important;
+  --chat--color-message-bot-bg: #F2EFE9 !important;
+  --chat--color-message-bot-text: #1E293B !important;
+  --chat--color-message-user-bg: #E05E2B !important;
+  --chat--color-message-user-text: #FFFFFF !important;
+  --chat--color-input-bg: #FFFFFF !important;
+  --chat--color-input-text: #1E293B !important;
+  --chat--color-input-border: #E8E5DF !important;
+
+  /* Alternative n8n variables format */
+  --n8n-chat-primary-color: #E05E2B !important;
+  --n8n-chat-primary-hover-color: #E87948 !important;
+  --n8n-chat-button-bg-color: #E05E2B !important;
+  --n8n-chat-button-hover-bg-color: #E87948 !important;
+  --n8n-chat-font-family: var(--font-sans) !important;
+  --n8n-chat-background-color: #FAF7F2 !important;
+  --n8n-chat-text-color: #1E293B !important;
+  --n8n-chat-bot-bubble-bg-color: #F2EFE9 !important;
+  --n8n-chat-bot-bubble-text-color: #1E293B !important;
+  --n8n-chat-user-bubble-bg-color: #E05E2B !important;
+  --n8n-chat-user-bubble-text-color: #ffffff !important;
+  --n8n-chat-border-color: #E8E5DF !important;
+  --n8n-chat-input-placeholder-color: #8A99AD !important;
+}
+
+/* Override the n8n components directly to enforce the warm sand-terracotta branding */
+.n8n-chat-widget,
+#n8n-chat-widget,
+[class*="n8n-chat-widget"],
+.n8n-chat-wrapper {
+  font-family: var(--font-sans) !important;
+  --n8n-chat-font-family: var(--font-sans) !important;
+  border-radius: var(--radius-xl) !important;
+  border: 1px solid #E8E5DF !important;
+  box-shadow: 0 10px 40px -10px rgba(12, 10, 9, 0.15) !important;
+  background-color: #FAF7F2 !important;
+  bottom: 90px !important;
+  right: 24px !important;
+}
+
+/* Ensure strong contrast visibility for all text elements in the chatbox */
+.n8n-chat-widget *,
+.n8n-chat-wrapper *,
+[class*="n8n-chat"] *,
+[class*="chat-"] * {
+  color: #1E293B; /* Slate dark text color */
+}
+
+/* Specific text visibility overrides for welcome text, intro banners, headers, titles, subtitles, and welcome messages */
+[class*="welcome"] *,
+[class*="welcome"] ,
+[class*="intro"] *,
+[class*="intro"],
+[class*="header"] *,
+[class*="header"],
+[class*="title"] *,
+[class*="title"],
+[class*="subtitle"] *,
+[class*="subtitle"],
+.n8n-chat-title,
+.n8n-chat-subtitle,
+.n8n-chat-welcome {
+  color: #1E293B !important;
+}
+
+/* User chat bubble text should be clean white for reading against the terracotta background */
+.n8n-chat-widget [class*="message-user"] *,
+.n8n-chat-wrapper [class*="message-user"] *,
+[class*="n8n-chat"] [class*="message-user"] *,
+[class*="message-user"] * {
+  color: #FFFFFF !important;
+}
+
+/* Bot chat bubble text matches standard primary text */
+.n8n-chat-widget [class*="message-bot"] *,
+.n8n-chat-wrapper [class*="message-bot"] *,
+[class*="n8n-chat"] [class*="message-bot"] * {
+  color: #1E293B !important;
+}
+
+/* Textarea typing box text and placeholder */
+.n8n-chat-widget textarea,
+.n8n-chat-wrapper textarea,
+[class*="n8n-chat"] textarea,
+[class*="chat-"] textarea {
+  color: #1E293B !important;
+  background-color: #FFFFFF !important;
+}
+
+/* Chat Header styling to match editorial layout */
+div[class*="chat-header"],
+div[class*="header"] {
+  background-color: #F2EFE9 !important;
+  color: #1E293B !important;
+  border-bottom: 1px solid #E8E5DF !important;
+}
+
+/* Layout offsets to prevent overlap with responsive UI controls */
+.n8n-chat-button, 
+#n8n-chat-button,
+[class*="n8n-chat-button"] {
+  background-color: #E05E2B !important;
+  border-radius: var(--radius-full) !important;
+  box-shadow: var(--shadow-glow) !important;
+  bottom: 24px !important;
+  right: 24px !important;
+  transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) !important;
+}
+

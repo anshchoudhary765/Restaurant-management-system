@@ -3,6 +3,7 @@ import {
   Search, Bell, ChefHat, Sun, Moon, Globe, Plus,
   Menu, ChevronDown, Wifi, WifiOff
 } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
 import styles from './TopNav.module.css';
 
 interface TopNavProps {
@@ -12,6 +13,10 @@ interface TopNavProps {
 }
 
 const TopNav: React.FC<TopNavProps> = ({ sidebarCollapsed, onMenuClick, onSearchClick }) => {
+  const { orders } = useApp();
+  const preparingOrdersCount = orders.filter(o => o.status === 'preparing').length;
+  const pendingOrdersCount = orders.filter(o => o.status === 'pending').length;
+
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
@@ -82,12 +87,16 @@ const TopNav: React.FC<TopNavProps> = ({ sidebarCollapsed, onMenuClick, onSearch
 
         <button className={styles.iconBtn} title="Kitchen Alerts">
           <ChefHat size={18} />
-          <span className={styles.iconBtnBadge} />
+          {preparingOrdersCount > 0 && (
+            <span className={styles.iconBtnBadge}>{preparingOrdersCount}</span>
+          )}
         </button>
 
         <button className={styles.iconBtn} title="Notifications">
           <Bell size={18} />
-          <span className={styles.iconBtnBadge} />
+          {pendingOrdersCount > 0 && (
+            <span className={styles.iconBtnBadge}>{pendingOrdersCount}</span>
+          )}
         </button>
 
         <button className={styles.quickAdd} title="Quick Add">
