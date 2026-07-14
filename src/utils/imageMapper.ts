@@ -35,14 +35,9 @@ const CATEGORY_FALLBACKS: Record<string, string> = {
 };
 
 export function getDishImage(name: string, fallbackUrl?: string | null): string | null {
-  // If the provided image is already a valid URL, just use it
-  if (fallbackUrl && (fallbackUrl.startsWith('http://') || fallbackUrl.startsWith('https://'))) {
-    return fallbackUrl;
-  }
-
   const cleanName = name.toLowerCase().trim();
 
-  // 1. Check exact match
+  // 1. Check exact match in frontend map
   if (IMAGE_MAP[cleanName]) {
     return IMAGE_MAP[cleanName];
   }
@@ -61,6 +56,11 @@ export function getDishImage(name: string, fallbackUrl?: string | null): string 
     }
   }
 
-  // 4. Return null if no match found (caller will fallback to emoji)
+  // 4. If no frontend map matches, use the database URL if provided
+  if (fallbackUrl && (fallbackUrl.startsWith('http://') || fallbackUrl.startsWith('https://'))) {
+    return fallbackUrl;
+  }
+
+  // 5. Return null if no match found (caller will fallback to emoji)
   return null;
 }
