@@ -337,3 +337,20 @@ table {
   box-shadow: var(--shadow-glow);
 }
 
+/* ── n8n AI Chatbot Button — Pulse Animation ────────────────────────── */
+@keyframes chatbotPulse {
+  0%   { box-shadow: 0 0 0 0px rgba(224, 94, 43, 0.55); }
+  70%  { box-shadow: 0 0 0 14px rgba(224, 94, 43, 0); }
+  100% { box-shadow: 0 0 0 0px rgba(224, 94, 43, 0); }
+}
+
+/* Target the n8n floating button */
+.n8n-chat-window-toggle {
+  animation: chatbotPulse 2.5s ease-out infinite !important;
+}
+
+.n8n-chat-window-toggle:hover {
+  animation: none !important;
+  transform: scale(1.08) !important;
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
