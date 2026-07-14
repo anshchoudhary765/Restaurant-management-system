@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Calendar, ShoppingBag, ArrowRight, Star, Sparkles, Trophy, Leaf, Drumstick, Search, Clock } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { getDishImage } from '../../utils/imageMapper';
 import styles from './Home.module.css';
 
 const Home: React.FC = () => {
@@ -167,11 +168,14 @@ const Home: React.FC = () => {
           {bestSellers.map((item) => (
             <div key={item.id} className={`${styles.specialtyCard} shadow-soft`}>
               <div className={styles.specialtyImgWrap}>
-                {item.image && (item.image.startsWith('http://') || item.image.startsWith('https://')) ? (
-                  <img src={item.image} alt={item.name} className={styles.specialtyImg} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  <span className={styles.specialtyEmoji}>{item.image}</span>
-                )}
+                {(() => {
+                  const resolvedImage = getDishImage(item.name, item.image);
+                  return resolvedImage ? (
+                    <img src={resolvedImage} alt={item.name} className={styles.specialtyImg} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : (
+                    <span className={styles.specialtyEmoji}>{item.image || '🍲'}</span>
+                  );
+                })()}
                 <div className={styles.specialtyDietIndicator}>
                   <span
                     style={{

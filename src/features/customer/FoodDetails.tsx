@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, Minus, ShoppingBag, Heart, Star, ChevronDown, Check, ShieldAlert } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { getDishImage } from '../../utils/imageMapper';
 import styles from './FoodDetails.module.css';
 
 const FoodDetails: React.FC = () => {
@@ -63,11 +64,14 @@ const FoodDetails: React.FC = () => {
         {/* Gallery */}
         <div className={styles.gallery}>
           <div className={styles.galleryMain}>
-            {item.image && (item.image.startsWith('http://') || item.image.startsWith('https://')) ? (
-              <img src={item.image} alt={item.name} className={styles.galleryMainImg} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'var(--radius-2xl)' }} />
-            ) : (
-              <span style={{ fontSize: '120px' }}>{item.image}</span>
-            )}
+            {(() => {
+              const resolvedImage = getDishImage(item.name, item.image);
+              return resolvedImage ? (
+                <img src={resolvedImage} alt={item.name} className={styles.galleryMainImg} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'var(--radius-2xl)' }} />
+              ) : (
+                <span style={{ fontSize: '120px' }}>{item.image || '🍲'}</span>
+              );
+            })()}
           </div>
         </div>
 

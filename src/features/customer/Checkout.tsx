@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { CreditCard, ShoppingBag, MapPin, Trash2, ArrowRight, ShieldCheck, CheckCircle2, Minus, Plus, Wallet } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { getDishImage } from '../../utils/imageMapper';
 import styles from './Checkout.module.css';
 import MockPaymentGateway from '../../components/payment/MockPaymentGateway';
 
@@ -198,11 +199,14 @@ const Checkout: React.FC = () => {
                   <div className={styles.itemList}>
                     {cart.map(item => (
                       <div key={item.id} className={styles.checkoutItemCard}>
-                        {item.image && (item.image.startsWith('http://') || item.image.startsWith('https://')) ? (
-                          <img src={item.image} alt={item.name} className={styles.checkoutItemImg} style={{ width: '54px', height: '54px', objectFit: 'cover', borderRadius: 'var(--radius-xl)' }} />
-                        ) : (
-                          <div className={styles.itemEmoji}>{item.image || '🍛'}</div>
-                        )}
+                        {(() => {
+                          const resolvedImage = getDishImage(item.name, item.image);
+                          return resolvedImage ? (
+                            <img src={resolvedImage} alt={item.name} className={styles.checkoutItemImg} style={{ width: '54px', height: '54px', objectFit: 'cover', borderRadius: 'var(--radius-xl)' }} />
+                          ) : (
+                            <div className={styles.itemEmoji}>{item.image || '🍛'}</div>
+                          );
+                        })()}
                         <div className={styles.itemMeta}>
                           <h4 className={styles.itemName}>{item.name}</h4>
                           <span className={styles.itemPrice}>₹{item.price} each</span>

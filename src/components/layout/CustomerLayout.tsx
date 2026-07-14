@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { ShoppingBag, Calendar, User, ShoppingCart, X, Plus, Minus, Trash2, Eye, Type, Flame, MapPin } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { getDishImage } from '../../utils/imageMapper';
 import styles from './CustomerLayout.module.css';
 
 const CustomerLayout: React.FC = () => {
@@ -198,11 +199,14 @@ const CustomerLayout: React.FC = () => {
                   {cart.map(item => (
                     <div key={item.id} className={styles.cartItemCard}>
                       <div className={styles.cartItemEmojiWrap}>
-                        {item.image && (item.image.startsWith('http://') || item.image.startsWith('https://')) ? (
-                          <img src={item.image} alt={item.name} className={styles.cartItemImg} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'var(--radius-md)' }} />
-                        ) : (
-                          item.image || '🍛'
-                        )}
+                        {(() => {
+                          const resolvedImage = getDishImage(item.name, item.image);
+                          return resolvedImage ? (
+                            <img src={resolvedImage} alt={item.name} className={styles.cartItemImg} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'var(--radius-md)' }} />
+                          ) : (
+                            item.image || '🍛'
+                          );
+                        })()}
                       </div>
                       <div className={styles.cartItemInfo}>
                         <div className={styles.cartItemHeaderRow}>

@@ -3,6 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { Search, Plus, Star, Clock, Flame, Leaf, Drumstick, Sparkles } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { MenuItem } from '../../data/mockMenu';
+import { getDishImage } from '../../utils/imageMapper';
 import styles from './CustomerMenu.module.css';
 
 const CATEGORIES = ['All', 'Starters', 'Mains', 'Desserts', 'Drinks', 'Veg', 'Non-Veg'];
@@ -174,11 +175,14 @@ const CustomerMenu: React.FC = () => {
             >
               {/* Card visual wrapper */}
               <div className={styles.cardImgWrap}>
-                {item.image && (item.image.startsWith('http://') || item.image.startsWith('https://')) ? (
-                  <img src={item.image} alt={item.name} className={styles.cardImg} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  <span className={styles.cardEmoji}>{item.image || '🍛'}</span>
-                )}
+                {(() => {
+                  const resolvedImage = getDishImage(item.name, item.image);
+                  return resolvedImage ? (
+                    <img src={resolvedImage} alt={item.name} className={styles.cardImg} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : (
+                    <span className={styles.cardEmoji}>{item.image || '🍛'}</span>
+                  );
+                })()}
                 
                 {/* Diet and category tags */}
                 <div className={styles.cardVisualTags}>
