@@ -623,10 +623,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Auto-signup fallback helper for demo developer accounts
       if (error) {
         console.warn('Login failed, attempting auto-signup fallback for demo account...', error.message);
-        const isDemo = email.toLowerCase() === 'admin@restaurantos.com' || email.toLowerCase() === 'customer@restaurantos.com';
-        if (isDemo && password === '123456') {
-          const name = email.toLowerCase().startsWith('admin') ? 'Admin Manager' : 'Demo Customer';
-          const role = email.toLowerCase().startsWith('admin') ? 'admin' : 'customer';
+        const demoEmails = [
+          'admin@restaurantos.com',
+          'customer@restaurantos.com',
+          'manager@restaurantos.com',
+          'kitchen@restaurantos.com'
+        ];
+        const isDemo = demoEmails.includes(email.toLowerCase());
+        const isDemoPassword = password === '123' || password === '123456';
+        
+        if (isDemo && isDemoPassword) {
+          let name = 'Demo User';
+          let role: 'admin' | 'customer' | 'manager' | 'kitchen_staff' = 'customer';
+
+          if (email.toLowerCase().startsWith('admin')) {
+            name = 'Admin Manager';
+            role = 'admin';
+          } else if (email.toLowerCase().startsWith('manager')) {
+            name = 'Outlet Manager';
+            role = 'manager';
+          } else if (email.toLowerCase().startsWith('kitchen')) {
+            name = 'Head Chef';
+            role = 'kitchen_staff';
+          } else if (email.toLowerCase().startsWith('customer')) {
+            name = 'Demo Customer';
+            role = 'customer';
+          }
 
           // Attempt backup signup
           const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
@@ -641,6 +663,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
 
           if (!signUpErr && signUpData?.user) {
+            // Seed the profile record in the database
+            await supabase.from('profiles').insert({
+              id: signUpData.user.id,
+              name,
+              phone: '+91 98765 00000',
+              email,
+              role,
+              membership: 'bronze',
+              loyalty_points: 100,
+              lifetime_spend: 0
+            });
+
             console.log('Demo account auto-signup succeeded, re-attempting sign in...');
             const { data: retryData, error: retryErr } = await supabase.auth.signInWithPassword({
               email,
@@ -664,15 +698,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .eq('id', data.user.id)
           .single();
 
+        let fallbackRole: 'admin' | 'customer' | 'manager' | 'kitchen_staff' = 'customer';
+        if (email.toLowerCase().startsWith('admin')) fallbackRole = 'admin';
+        else if (email.toLowerCase().startsWith('manager')) fallbackRole = 'manager';
+        else if (email.toLowerCase().startsWith('kitchen')) fallbackRole = 'kitchen_staff';
+
         const userObj: UserProfile = {
           id: data.user.id,
-          name: profile?.name || (email.toLowerCase().startsWith('admin') ? 'Admin Manager' : 'Demo Customer'),
+          name: profile?.name || (
+            email.toLowerCase().startsWith('admin') ? 'Admin Manager' : 
+            email.toLowerCase().startsWith('manager') ? 'Outlet Manager' : 
+            email.toLowerCase().startsWith('kitchen') ? 'Head Chef' : 'Demo Customer'
+          ),
           phone: profile?.phone || '+91 98765 00000',
           email: data.user.email || '',
           membership: (profile?.membership as any) || 'bronze',
           loyaltyPoints: profile?.loyalty_points || 0,
           lifetimeSpend: Number(profile?.lifetime_spend || 0),
-          role: (profile?.role as any) || (email.toLowerCase().startsWith('admin') ? 'admin' : 'customer')
+          role: (profile?.role as any) || fallbackRole
         };
 
         setCurrentUser(userObj);
