@@ -198,7 +198,11 @@ const CustomerLayout: React.FC = () => {
                   {cart.map(item => (
                     <div key={item.id} className={styles.cartItemCard}>
                       <div className={styles.cartItemEmojiWrap}>
-                        {item.image || '🍛'}
+                        {item.image && (item.image.startsWith('http://') || item.image.startsWith('https://')) ? (
+                          <img src={item.image} alt={item.name} className={styles.cartItemImg} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'var(--radius-md)' }} />
+                        ) : (
+                          item.image || '🍛'
+                        )}
                       </div>
                       <div className={styles.cartItemInfo}>
                         <div className={styles.cartItemHeaderRow}>

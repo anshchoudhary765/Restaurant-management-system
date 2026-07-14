@@ -198,7 +198,11 @@ const Checkout: React.FC = () => {
                   <div className={styles.itemList}>
                     {cart.map(item => (
                       <div key={item.id} className={styles.checkoutItemCard}>
-                        <div className={styles.itemEmoji}>{item.image || '🍛'}</div>
+                        {item.image && (item.image.startsWith('http://') || item.image.startsWith('https://')) ? (
+                          <img src={item.image} alt={item.name} className={styles.checkoutItemImg} style={{ width: '54px', height: '54px', objectFit: 'cover', borderRadius: 'var(--radius-xl)' }} />
+                        ) : (
+                          <div className={styles.itemEmoji}>{item.image || '🍛'}</div>
+                        )}
                         <div className={styles.itemMeta}>
                           <h4 className={styles.itemName}>{item.name}</h4>
                           <span className={styles.itemPrice}>₹{item.price} each</span>

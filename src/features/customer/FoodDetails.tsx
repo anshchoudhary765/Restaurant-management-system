@@ -63,7 +63,11 @@ const FoodDetails: React.FC = () => {
         {/* Gallery */}
         <div className={styles.gallery}>
           <div className={styles.galleryMain}>
-            {item.image}
+            {item.image && (item.image.startsWith('http://') || item.image.startsWith('https://')) ? (
+              <img src={item.image} alt={item.name} className={styles.galleryMainImg} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'var(--radius-2xl)' }} />
+            ) : (
+              <span style={{ fontSize: '120px' }}>{item.image}</span>
+            )}
           </div>
         </div>
 

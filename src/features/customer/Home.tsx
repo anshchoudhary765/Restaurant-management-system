@@ -167,7 +167,11 @@ const Home: React.FC = () => {
           {bestSellers.map((item) => (
             <div key={item.id} className={`${styles.specialtyCard} shadow-soft`}>
               <div className={styles.specialtyImgWrap}>
-                <span className={styles.specialtyEmoji}>{item.image}</span>
+                {item.image && (item.image.startsWith('http://') || item.image.startsWith('https://')) ? (
+                  <img src={item.image} alt={item.name} className={styles.specialtyImg} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                ) : (
+                  <span className={styles.specialtyEmoji}>{item.image}</span>
+                )}
                 <div className={styles.specialtyDietIndicator}>
                   <span
                     style={{

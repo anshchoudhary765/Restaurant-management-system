@@ -174,7 +174,11 @@ const CustomerMenu: React.FC = () => {
             >
               {/* Card visual wrapper */}
               <div className={styles.cardImgWrap}>
-                <span className={styles.cardEmoji}>{item.image || '🍛'}</span>
+                {item.image && (item.image.startsWith('http://') || item.image.startsWith('https://')) ? (
+                  <img src={item.image} alt={item.name} className={styles.cardImg} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                ) : (
+                  <span className={styles.cardEmoji}>{item.image || '🍛'}</span>
+                )}
                 
                 {/* Diet and category tags */}
                 <div className={styles.cardVisualTags}>
