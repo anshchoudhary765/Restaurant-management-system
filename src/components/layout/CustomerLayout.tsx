@@ -113,7 +113,21 @@ const CustomerLayout: React.FC = () => {
           {currentUser ? (
             <div className={styles.userDropdownContainer} onClick={e => e.stopPropagation()}>
               <button className={styles.userInitialBtn} onClick={() => setShowUserDropdown(!showUserDropdown)}>
-                {currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                {currentUser.email === 'admin' ? (
+                  <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&h=80&q=80" alt="Admin" className={styles.avatarImg} />
+                ) : currentUser.email === 'manager' ? (
+                  <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=80&h=80&q=80" alt="Manager" className={styles.avatarImg} />
+                ) : currentUser.email === 'kitchen' ? (
+                  <img src="https://images.unsplash.com/photo-1583394838336-acd977736f90?auto=format&fit=crop&w=80&h=80&q=80" alt="Kitchen" className={styles.avatarImg} />
+                ) : currentUser.name.toLowerCase().includes('khushi') ? (
+                  <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=80&h=80&q=80" alt="User" className={styles.avatarImg} />
+                ) : (
+                  <span className={styles.avatarInitials}>
+                    {currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                  </span>
+                )}
+                {/* Glowing Online Status Dot */}
+                <span className={styles.onlineDot} />
                 {activeOrdersCount > 0 && (
                   <span className={styles.profileBadgeNotification}>{activeOrdersCount}</span>
                 )}
@@ -143,7 +157,12 @@ const CustomerLayout: React.FC = () => {
               )}
             </div>
           ) : (
-            <Link to="/login" className={`${styles.signInBtn} gradient-warm shadow-glow`}>Sign In</Link>
+            <div className={styles.loggedOutActions}>
+              <div className={styles.navbarUserPlaceholder} title="Not Signed In">
+                <User size={16} />
+              </div>
+              <Link to="/login" className={`${styles.signInBtn} gradient-warm shadow-glow`}>Sign In</Link>
+            </div>
           )}
         </div>
       </header>
