@@ -39,6 +39,8 @@ const Login: React.FC = () => {
               navigate('/admin');
             } else if (user?.role === 'kitchen_staff') {
               navigate('/admin/kitchen');
+            } else if (user?.role === 'cashier' || user?.role === 'waiter') {
+              navigate('/admin/pos');
             } else {
               navigate(redirect);
             }

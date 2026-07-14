@@ -21,6 +21,19 @@ const CustomerLayout: React.FC = () => {
 
   const navigate = useNavigate();
 
+  // Route redirection guard: Block employees from customer side and redirect to operational layouts
+  useEffect(() => {
+    if (currentUser && currentUser.role !== 'customer') {
+      if (currentUser.role === 'admin' || currentUser.role === 'manager') {
+        navigate('/admin');
+      } else if (currentUser.role === 'kitchen_staff') {
+        navigate('/admin/kitchen');
+      } else if (currentUser.role === 'cashier' || currentUser.role === 'waiter') {
+        navigate('/admin/pos');
+      }
+    }
+  }, [currentUser, navigate]);
+
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
