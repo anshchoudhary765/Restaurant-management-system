@@ -81,13 +81,15 @@
 
 /* ---- Card ---- */
 .card {
-  background: var(--bg-card); border: 1px solid var(--border-primary);
-  border-radius: var(--radius-xl); padding: var(--space-5);
+  background: var(--bg-card);
+  border: 1px solid #E5E2DC;
+  border-radius: 20px;
+  padding: var(--space-6);
   transition: all var(--duration-normal) var(--ease-out);
   position: relative; overflow: hidden;
   animation: fadeInUp var(--duration-slow) var(--ease-out) both;
 }
-.card:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.card:hover { border-color: rgba(224, 90, 71, 0.25); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(224, 90, 71, 0.08), 0 2px 8px rgba(0,0,0,0.06); }
 
 .cardHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
 
@@ -127,7 +129,7 @@
 .itemPrice { font-family: var(--font-mono); color: var(--text-primary); font-weight: var(--weight-medium); font-size: var(--text-xs); }
 
 /* ---- Footer ---- */
-.cardFooter { display: flex; align-items: center; justify-content: space-between; }
+.cardFooter { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: var(--space-3); }
 
 .cardTotal { display: flex; flex-direction: column; }
 .totalLabel { font-size: var(--text-xs); color: var(--text-muted); }
@@ -153,8 +155,8 @@
 }
 .rejectBtn:hover { background: rgba(239, 68, 68, 0.2); }
 
-.readyBtn { background: var(--blue-500); color: white; }
-.readyBtn:hover { background: var(--blue-400); }
+.readyBtn { background: #E05A47; color: white; }
+.readyBtn:hover { background: #c64b3a; box-shadow: 0 0 16px rgba(224, 90, 71, 0.4); }
 
 .completeBtn { background: var(--emerald-600); color: white; }
 .completeBtn:hover { background: var(--emerald-500); }
