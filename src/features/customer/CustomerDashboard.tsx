@@ -1,13 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, ShoppingBag, Calendar, List, Star, Eye } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import styles from './CustomerDashboard.module.css';
 
 const CustomerDashboard: React.FC = () => {
-  const { orders, reservations, userProfile } = useApp();
+  const { orders, reservations, userProfile, currentUser } = useApp();
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
 
-  const userOrders = orders.filter(o => o.customer.name === userProfile.name);
+  const userOrders = orders.filter(o => o.customer.name === userProfile.name || (currentUser && o.customer_id === currentUser.id));
   const userReservations = reservations.filter(r => r.customer.name === userProfile.name);
 
   // Compute loyalty targets
@@ -116,29 +117,73 @@ const CustomerDashboard: React.FC = () => {
                 No orders placed yet. <Link to="/menu" style={{ color: 'var(--primary)' }}>Browse Menu</Link>
               </div>
             ) : (
-              userOrders.map(order => (
-                <div key={order.id} className={styles.item}>
-                  <div className={styles.itemMeta}>
-                    <span className={styles.itemMain}>{order.orderNumber}</span>
-                    <span className={styles.itemSub}>{order.items.length} items • ₹{order.total}</span>
+              userOrders.map(order => {
+                const isExpanded = expandedOrderId === order.id;
+                return (
+                  <div key={order.id} className={styles.itemWrapper}>
+                    <div className={styles.item}>
+                      <div className={styles.itemMeta}>
+                        <span className={styles.itemMain}>{order.orderNumber}</span>
+                        <span className={styles.itemSub}>{order.items.length} items • ₹{order.total}</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <button
+                          onClick={() => setExpandedOrderId(isExpanded ? null : order.id)}
+                          className={styles.detailToggleBtn}
+                        >
+                          {isExpanded ? 'Hide Details' : 'Show Details'}
+                        </button>
+                        <Link
+                          to={`/track/${order.id}`}
+                          style={{ padding: '6px', background: 'var(--glass-bg)', borderRadius: '6px', display: 'flex', color: 'var(--text-muted)' }}
+                          title="View tracking"
+                        >
+                          <Eye size={14} />
+                        </Link>
+                        <span
+                          className={styles.itemStatus}
+                          style={{ background: getStatusBg(order.status), color: getStatusColor(order.status) }}
+                        >
+                          {order.status}
+                        </span>
+                      </div>
+                    </div>
+
+                    {isExpanded && (
+                      <div className={styles.orderDetails}>
+                        <div className={styles.detailsHeader}>Dishes Ordered:</div>
+                        <div className={styles.itemsList}>
+                          {order.items.map((it, idx) => (
+                            <div key={idx} className={styles.detailItem}>
+                              <span className={styles.detailItemQtyName}>{it.quantity}x {it.name}</span>
+                              <span className={styles.detailItemPrice}>₹{it.price * it.quantity}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className={styles.detailFooter}>
+                          {order.notes && (
+                            <div className={styles.detailNotes}>
+                              <strong>Notes:</strong> {order.notes}
+                            </div>
+                          )}
+                          <div className={styles.detailRow}>
+                            <span>Service Type:</span>
+                            <span className={styles.capitalized}>{order.orderType}</span>
+                          </div>
+                          <div className={styles.detailRow}>
+                            <span>Payment Status:</span>
+                            <span className={styles.capitalized}>{order.paymentStatus} ({order.paymentMethod})</span>
+                          </div>
+                          <div className={styles.detailRow}>
+                            <span>Order Date:</span>
+                            <span>{new Date(order.createdAt).toLocaleString()}</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Link
-                      to={`/track/${order.id}`}
-                      style={{ padding: '4px', background: 'var(--glass-bg)', borderRadius: '4px', display: 'flex', color: 'var(--text-muted)' }}
-                      title="View tracking"
-                    >
-                      <Eye size={12} />
-                    </Link>
-                    <span
-                      className={styles.itemStatus}
-                      style={{ background: getStatusBg(order.status), color: getStatusColor(order.status) }}
-                    >
-                      {order.status}
-                    </span>
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>

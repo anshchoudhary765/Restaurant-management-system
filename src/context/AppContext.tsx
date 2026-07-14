@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Order, OrderStatus } from '../data/mockOrders';
+import { orders as initialOrders, Order, OrderStatus, OrderItem } from '../data/mockOrders';
 import { tables as initialTables, RestaurantTable } from '../data/mockData';
 import { menuItems as initialMenuItems, MenuItem } from '../data/mockMenu';
 import { supabase } from '../lib/supabaseClient';
@@ -41,13 +41,14 @@ export interface Review {
 }
 
 export interface UserProfile {
+  id?: string;
   name: string;
   phone: string;
   email: string;
   membership: 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond';
   loyaltyPoints: number;
   lifetimeSpend: number;
-  role: 'admin' | 'manager' | 'kitchen_staff' | 'customer';
+  role: 'admin' | 'customer' | 'manager' | 'kitchen_staff';
   password?: string;
 }
 
@@ -74,42 +75,20 @@ interface AppContextType {
   addLoyaltyPoints: (points: number) => void;
   login: (usernameOrEmail: string, password: string) => Promise<boolean>;
   logout: () => void;
-  signup: (name: string, email: string, phone: string, password: string, role?: 'admin' | 'manager' | 'kitchen_staff' | 'customer') => void;
+  signup: (name: string, email: string, phone: string, password: string, role?: 'admin' | 'customer' | 'manager' | 'kitchen_staff') => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-// Helper: convert a flat Supabase row into the nested Order shape used by the UI
-const rowToOrder = (row: Record<string, unknown>): Order => ({
-  id: row.id as string,
-  orderNumber: row.order_number as string,
-  customer: { name: row.customer_name as string, phone: (row.customer_phone as string) ?? '' },
-  items: (row.items as Order['items']) ?? [],
-  orderType: row.order_type as Order['orderType'],
-  status: row.status as Order['status'],
-  priority: row.priority as Order['priority'],
-  paymentStatus: row.payment_status as Order['paymentStatus'],
-  paymentMethod: row.payment_method as string | undefined,
-  total: row.total as number,
-  tax: row.tax as number,
-  discount: row.discount as number,
-  estimatedTime: row.estimated_time as number,
-  chef: row.chef as string | undefined,
-  waiter: row.waiter as string | undefined,
-  table: row.table as number | undefined,
-  notes: row.notes as string | undefined,
-  createdAt: row.created_at as string,
-  updatedAt: row.updated_at as string,
-});
+// Check if environment variables for Supabase are present
+const isSupabaseActive = !!import.meta.env.VITE_SUPABASE_URL && !!import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [tables, setTables] = useState<RestaurantTable[]>(initialTables);
-  const [menuItems, setMenuItems] = useState<MenuItem[]>(initialMenuItems);
+  const [tables, setTables] = useState<RestaurantTable[]>([]);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
-  
   const [reservations, setReservations] = useState<Reservation[]>([]);
-
   const [reviews, setReviews] = useState<Review[]>([]);
 
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
@@ -117,49 +96,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return saved ? JSON.parse(saved) : null;
   });
 
-  // ── Supabase: initial fetch + real-time subscription for orders ──────────
-  useEffect(() => {
-    // 1. Fetch all existing orders from Supabase
-    supabase
-      .from('orders')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
-        if (error) {
-          console.error('Error fetching orders from Supabase:', error.message);
-        } else if (data) {
-          setOrders(data.map(rowToOrder));
-        }
-      });
-
-    // 2. Subscribe to real-time INSERT / UPDATE events on the orders table
-    const channel = supabase
-      .channel('orders-realtime')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'orders' },
-        (payload) => {
-          setOrders(prev => {
-            if (prev.some(o => o.id === (payload.new as Record<string, unknown>).id)) return prev;
-            return [rowToOrder(payload.new as Record<string, unknown>), ...prev];
-          });
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'orders' },
-        (payload) => {
-          setOrders(prev =>
-            prev.map(o => (o.id === (payload.new as Record<string, unknown>).id ? rowToOrder(payload.new as Record<string, unknown>) : o))
-          );
-        }
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, []);
-
-  // ── Seed default demo accounts into localStorage if not exist ─────────────
+  // Seed default demo accounts into localStorage if not exist
   useEffect(() => {
     const savedUsers = localStorage.getItem('restaurantOS_users');
     if (!savedUsers) {
@@ -172,26 +109,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           loyaltyPoints: 5000,
           lifetimeSpend: 250000,
           role: 'admin',
-          password: '123'
-        },
-        {
-          name: 'Restaurant Manager',
-          email: 'manager',
-          phone: '+91 99999 77777',
-          membership: 'gold',
-          loyaltyPoints: 0,
-          lifetimeSpend: 0,
-          role: 'manager',
-          password: '123'
-        },
-        {
-          name: 'Chef Ravi (Kitchen Staff)',
-          email: 'kitchen',
-          phone: '+91 99999 66666',
-          membership: 'bronze',
-          loyaltyPoints: 0,
-          lifetimeSpend: 0,
-          role: 'kitchen_staff',
           password: '123'
         },
         {
@@ -220,7 +137,219 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     role: 'customer'
   };
 
-  // Keep tables synced with orders
+  // --- Supabase Init and Real-time Listeners ---
+  useEffect(() => {
+    if (!isSupabaseActive) return;
+
+    const fetchDatabase = async () => {
+      // 1. Fetch & Seed Menu Items
+      let { data: menuData } = await supabase.from('menu_items').select('*');
+      if (!menuData || menuData.length === 0) {
+        console.log('Database menu_items empty, seeding default menu...');
+        for (const item of initialMenuItems) {
+          await supabase.from('menu_items').insert({
+            id: item.id,
+            name: item.name,
+            category: item.category,
+            price: item.price,
+            discount_price: item.discountPrice,
+            image_url: item.image,
+            description: item.description,
+            prep_time: item.prepTime,
+            calories: item.calories,
+            is_veg: item.isVeg,
+            in_stock: item.inStock,
+            available: item.available,
+            rating: item.rating,
+            total_orders: item.totalOrders,
+            tags: item.tags,
+            badges: item.badges,
+            variants: item.variants,
+            add_ons: item.addOns
+          });
+        }
+        const { data: refetched } = await supabase.from('menu_items').select('*');
+        menuData = refetched || [];
+      }
+
+      if (menuData) {
+        setMenuItems(menuData.map(m => ({
+          id: m.id,
+          name: m.name,
+          category: m.category,
+          price: Number(m.price),
+          discountPrice: m.discount_price ? Number(m.discount_price) : undefined,
+          image: m.image_url || '',
+          description: m.description || '',
+          prepTime: m.prep_time,
+          calories: m.calories || 0,
+          isVeg: m.is_veg,
+          inStock: m.in_stock,
+          available: m.available,
+          rating: Number(m.rating),
+          totalOrders: m.total_orders,
+          tags: m.tags || [],
+          badges: m.badges || [],
+          variants: m.variants || [],
+          addOns: m.add_ons || []
+        })));
+      }
+
+      // 2. Fetch & Seed Tables
+      let { data: tableData } = await supabase.from('restaurant_tables').select('*');
+      if (!tableData || tableData.length === 0) {
+        console.log('Database restaurant_tables empty, seeding table layout...');
+        for (const t of initialTables) {
+          await supabase.from('restaurant_tables').insert({
+            id: t.id,
+            seats: t.seats,
+            shape: t.shape,
+            status: t.status,
+            x_pos: t.position.x,
+            y_pos: t.position.y,
+            guests: t.guests,
+            server: t.server,
+            current_order: t.currentOrder,
+            duration: t.duration,
+            bill_amount: t.billAmount
+          });
+        }
+        const { data: refetchedTables } = await supabase.from('restaurant_tables').select('*');
+        tableData = refetchedTables || [];
+      }
+
+      if (tableData) {
+        setTables(tableData.map(t => ({
+          id: t.id,
+          seats: t.seats,
+          shape: t.shape,
+          status: t.status,
+          position: { x: Number(t.x_pos), y: Number(t.y_pos) },
+          guests: t.guests || undefined,
+          server: t.server || undefined,
+          currentOrder: t.current_order || undefined,
+          duration: t.duration || undefined,
+          billAmount: t.bill_amount ? Number(t.bill_amount) : undefined
+        })));
+      }
+
+      // 3. Fetch Orders & nested OrderItems
+      const { data: dbOrders } = await supabase.from('orders').select('*, order_items(*)').order('created_at', { ascending: false });
+      if (dbOrders) {
+        setOrders(dbOrders.map(o => ({
+          id: o.id,
+          orderNumber: o.order_number,
+          customer: { name: o.customer_name, phone: o.customer_phone },
+          customer_id: o.customer_id,
+          orderType: o.order_type,
+          status: o.status,
+          priority: o.priority,
+          paymentStatus: o.payment_status,
+          paymentMethod: o.payment_method,
+          total: Number(o.total),
+          tax: Number(o.tax),
+          discount: Number(o.discount),
+          estimatedTime: o.estimated_time,
+          chef: o.chef || undefined,
+          waiter: o.waiter || undefined,
+          table: o.table_number || undefined,
+          deliveryPartner: o.delivery_partner || undefined,
+          notes: o.notes || undefined,
+          createdAt: o.created_at,
+          updatedAt: o.updated_at,
+          items: (o.order_items || []).map((oi: any) => ({
+            name: oi.name,
+            quantity: oi.quantity,
+            price: Number(oi.price),
+            modifiers: oi.modifiers || [],
+            notes: oi.notes || ''
+          }))
+        })));
+      }
+
+      // 4. Fetch Reservations
+      const { data: dbRes } = await supabase.from('reservations').select('*').order('created_at', { ascending: false });
+      if (dbRes) {
+        setReservations(dbRes.map(r => ({
+          id: r.id,
+          customer: { name: r.customer_name, phone: r.customer_phone },
+          date: r.date,
+          time: r.time,
+          guests: r.guests,
+          table: r.table_number || undefined,
+          status: r.status,
+          isVIP: r.is_vip,
+          notes: r.notes || undefined,
+          source: r.source,
+          windowPreference: r.window_preference,
+          outdoorSeating: r.outdoor_seating
+        })));
+      }
+
+      // 5. Fetch Reviews
+      const { data: dbReviews } = await supabase.from('reviews').select('*').order('created_at', { ascending: false });
+      if (dbReviews) {
+        setReviews(dbReviews.map(r => ({
+          id: r.id,
+          customerName: r.customer_name,
+          rating: Number(r.rating),
+          comment: r.comment || '',
+          sentiment: r.sentiment || 'neutral',
+          source: r.source || 'Website',
+          time: new Date(r.created_at).toLocaleDateString(),
+          reply: r.reply || undefined
+        })));
+      }
+    };
+
+    fetchDatabase();
+
+    // --- Real-time Subscriptions ---
+    const ordersSubscription = supabase
+      .channel('orders-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+        fetchDatabase(); // trigger full reload when order updates
+      })
+      .subscribe();
+
+    const resSubscription = supabase
+      .channel('res-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reservations' }, () => {
+        fetchDatabase();
+      })
+      .subscribe();
+
+    const reviewsSubscription = supabase
+      .channel('reviews-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reviews' }, () => {
+        fetchDatabase();
+      })
+      .subscribe();
+
+    const tablesSubscription = supabase
+      .channel('tables-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'restaurant_tables' }, () => {
+        fetchDatabase();
+      })
+      .subscribe();
+
+    const menuSubscription = supabase
+      .channel('menu-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, () => {
+        fetchDatabase();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(ordersSubscription);
+      supabase.removeChannel(resSubscription);
+      supabase.removeChannel(reviewsSubscription);
+      supabase.removeChannel(tablesSubscription);
+      supabase.removeChannel(menuSubscription);
+    };
+  }, []);
+
+  // Keep tables synced with orders (local fallback & real-time sync)
   useEffect(() => {
     setTables(prevTables => {
       return prevTables.map(t => {
@@ -229,7 +358,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return {
             ...t,
             status: activeOrder.status === 'ready' ? 'billing' : 'occupied',
-            guests: activeOrder.items.length * 2, // mock count
+            guests: activeOrder.items.length * 2,
             billAmount: activeOrder.total,
             currentOrder: activeOrder.orderNumber,
           };
@@ -246,65 +375,149 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [orders]);
 
   const addOrder = async (order: Order) => {
-    // Optimistic local update
+    // Local state fallback update
     setOrders(prev => [order, ...prev]);
-    // Persist to Supabase (real-time will sync to admin)
-    const { error } = await supabase.from('orders').insert({
-      id: order.id,
-      order_number: order.orderNumber,
-      customer_name: order.customer.name,
-      customer_phone: order.customer.phone,
-      items: order.items,
-      order_type: order.orderType,
-      status: order.status,
-      priority: order.priority,
-      payment_status: order.paymentStatus,
-      payment_method: order.paymentMethod,
-      total: order.total,
-      tax: order.tax,
-      discount: order.discount,
-      estimated_time: order.estimatedTime,
-      chef: order.chef,
-      waiter: order.waiter,
-      table: order.table,
-      notes: order.notes,
-      created_at: order.createdAt,
-      updated_at: order.updatedAt,
-    });
-    if (error) console.error('Failed to save order to Supabase:', error.message);
+
+    if (!isSupabaseActive) return;
+
+    try {
+      // Validate customer UUID
+      const isUUID = currentUser?.id && currentUser.id.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+      const customerId = isUUID ? currentUser.id : null;
+
+      // 1. Insert Order Header record
+      const { error: orderErr } = await supabase.from('orders').insert({
+        id: order.id,
+        order_number: order.orderNumber,
+        customer_id: customerId,
+        customer_name: order.customer.name,
+        customer_phone: order.customer.phone,
+        order_type: order.orderType,
+        status: order.status,
+        priority: order.priority,
+        payment_status: order.paymentStatus,
+        payment_method: order.paymentMethod,
+        total: order.total,
+        tax: order.tax,
+        discount: order.discount,
+        estimated_time: order.estimatedTime,
+        chef: order.chef,
+        waiter: order.waiter,
+        table_number: order.table,
+        delivery_partner: order.deliveryPartner,
+        notes: order.notes
+      });
+
+      if (orderErr) {
+        console.error('Supabase Order insert error:', orderErr.message);
+        return;
+      }
+
+      // 2. Insert OrderItems records
+      for (const item of order.items) {
+        await supabase.from('order_items').insert({
+          order_id: order.id,
+          menu_item_id: item.menuItemId || null,
+          name: item.name,
+          quantity: item.quantity,
+          price: item.price,
+          modifiers: item.modifiers || [],
+          notes: item.notes || ''
+        });
+      }
+    } catch (e) {
+      console.error('Failed to sync order to Supabase', e);
+    }
   };
 
   const updateOrderStatus = async (orderId: string, status: OrderStatus, chef?: string, waiter?: string) => {
-    // Optimistic local update
     setOrders(prev => prev.map(o => {
       if (o.id === orderId) {
-        return { ...o, status, ...(chef && { chef }), ...(waiter && { waiter }), updatedAt: new Date().toISOString() };
+        return {
+          ...o,
+          status,
+          ...(chef && { chef }),
+          ...(waiter && { waiter }),
+          updatedAt: new Date().toISOString(),
+        };
       }
       return o;
     }));
-    // Persist to Supabase
-    const updates: Record<string, unknown> = { status, updated_at: new Date().toISOString() };
-    if (chef) updates.chef = chef;
-    if (waiter) updates.waiter = waiter;
-    const { error } = await supabase.from('orders').update(updates).eq('id', orderId);
-    if (error) console.error('Failed to update order in Supabase:', error.message);
+
+    if (!isSupabaseActive) return;
+
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({
+          status,
+          ...(chef && { chef }),
+          ...(waiter && { waiter }),
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', orderId);
+      
+      if (error) {
+        console.error('Supabase Order update error:', error.message, error.details, error.hint);
+      }
+    } catch (e) {
+      console.error('Failed to update order status on Supabase', e);
+    }
   };
 
-  const addReservation = (res: Omit<Reservation, 'id' | 'status' | 'isVIP'>) => {
+  const addReservation = async (res: Omit<Reservation, 'id' | 'status' | 'isVIP'>) => {
+    const isVIP = userProfile.membership === 'platinum' || userProfile.membership === 'diamond';
     const newRes: Reservation = {
       ...res,
       id: `RES00${reservations.length + 1}`,
       status: 'upcoming',
-      isVIP: userProfile.membership === 'platinum' || userProfile.membership === 'diamond',
+      isVIP,
     };
     setReservations(prev => [newRes, ...prev]);
+
+    if (!isSupabaseActive) return;
+
+    try {
+      // Validate customer UUID
+      const isUUID = currentUser?.id && currentUser.id.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+      const customerId = isUUID ? currentUser.id : null;
+
+      await supabase.from('reservations').insert({
+        customer_id: customerId,
+        customer_name: res.customer.name,
+        customer_phone: res.customer.phone,
+        date: res.date,
+        time: res.time,
+        guests: res.guests,
+        table_number: res.table,
+        status: 'upcoming',
+        is_vip: isVIP,
+        notes: res.notes,
+        source: res.source,
+        window_preference: res.windowPreference || false,
+        outdoor_seating: res.outdoorSeating || false
+      });
+    } catch (e) {
+      console.error('Failed to insert reservation into Supabase', e);
+    }
   };
 
-  const updateReservationStatus = (resId: string, status: Reservation['status']) => {
+  const updateReservationStatus = async (resId: string, status: Reservation['status']) => {
     setReservations(prev => prev.map(r => r.id === resId ? { ...r, status } : r));
+
+    if (!isSupabaseActive) return;
+
+    try {
+      await supabase
+        .from('reservations')
+        .update({ status })
+        .eq('id', resId);
+    } catch (e) {
+      console.error('Failed to update reservation status on Supabase', e);
+    }
   };
 
-  const addReview = (review: Omit<Review, 'id' | 'time' | 'sentiment'>) => {
+  const addReview = async (review: Omit<Review, 'id' | 'time' | 'sentiment'>) => {
     const sentiment = review.rating >= 4 ? 'positive' : review.rating <= 2 ? 'negative' : 'neutral';
     const newReview: Review = {
       ...review,
@@ -313,10 +526,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       sentiment,
     };
     setReviews(prev => [newReview, ...prev]);
+
+    if (!isSupabaseActive) return;
+
+    try {
+      await supabase.from('reviews').insert({
+        customer_name: review.customerName,
+        rating: review.rating,
+        comment: review.comment,
+        sentiment,
+        source: review.source || 'Website'
+      });
+    } catch (e) {
+      console.error('Failed to add review to Supabase', e);
+    }
   };
 
-  const replyToReview = (reviewId: string, replyText: string) => {
+  const replyToReview = async (reviewId: string, replyText: string) => {
     setReviews(prev => prev.map(r => r.id === reviewId ? { ...r, reply: replyText } : r));
+
+    if (!isSupabaseActive) return;
+
+    try {
+      await supabase
+        .from('reviews')
+        .update({ reply: replyText })
+        .eq('id', reviewId);
+    } catch (e) {
+      console.error('Failed to save review reply on Supabase', e);
+    }
   };
 
   const addToCart = (item: CartItem) => {
@@ -347,7 +585,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentUser(updated);
     localStorage.setItem('restaurantOS_currentUser', JSON.stringify(updated));
 
-    // Also update in users database
     const savedUsers = localStorage.getItem('restaurantOS_users');
     if (savedUsers) {
       const usersList: UserProfile[] = JSON.parse(savedUsers);
@@ -372,6 +609,79 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const login = async (usernameOrEmail: string, password: string): Promise<boolean> => {
+    if (isSupabaseActive) {
+      let email = usernameOrEmail;
+      if (!email.includes('@')) {
+        email = `${usernameOrEmail.toLowerCase()}@restaurantos.com`;
+      }
+      
+      let { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      // Auto-signup fallback helper for demo developer accounts
+      if (error) {
+        console.warn('Login failed, attempting auto-signup fallback for demo account...', error.message);
+        const isDemo = email.toLowerCase() === 'admin@restaurantos.com' || email.toLowerCase() === 'customer@restaurantos.com';
+        if (isDemo && password === '123456') {
+          const name = email.toLowerCase().startsWith('admin') ? 'Admin Manager' : 'Demo Customer';
+          const role = email.toLowerCase().startsWith('admin') ? 'admin' : 'customer';
+
+          // Attempt backup signup
+          const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
+            email,
+            password,
+            options: {
+              data: {
+                name,
+                phone: '+91 98765 00000'
+              }
+            }
+          });
+
+          if (!signUpErr && signUpData?.user) {
+            console.log('Demo account auto-signup succeeded, re-attempting sign in...');
+            const { data: retryData, error: retryErr } = await supabase.auth.signInWithPassword({
+              email,
+              password
+            });
+            data = retryData;
+            error = retryErr;
+          }
+        }
+      }
+
+      if (error) {
+        console.error('Supabase Auth error:', error.message);
+        return false;
+      }
+
+      if (data?.user) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', data.user.id)
+          .single();
+
+        const userObj: UserProfile = {
+          id: data.user.id,
+          name: profile?.name || (email.toLowerCase().startsWith('admin') ? 'Admin Manager' : 'Demo Customer'),
+          phone: profile?.phone || '+91 98765 00000',
+          email: data.user.email || '',
+          membership: (profile?.membership as any) || 'bronze',
+          loyaltyPoints: profile?.loyalty_points || 0,
+          lifetimeSpend: Number(profile?.lifetime_spend || 0),
+          role: (profile?.role as any) || (email.toLowerCase().startsWith('admin') ? 'admin' : 'customer')
+        };
+
+        setCurrentUser(userObj);
+        localStorage.setItem('restaurantOS_currentUser', JSON.stringify(userObj));
+        return true;
+      }
+      return false;
+    }
+
     const savedUsers = localStorage.getItem('restaurantOS_users');
     const usersList: UserProfile[] = savedUsers ? JSON.parse(savedUsers) : [];
     
@@ -389,18 +699,57 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return false;
   };
 
-  const logout = () => {
+  const logout = async () => {
+    if (isSupabaseActive) {
+      await supabase.auth.signOut();
+    }
     setCurrentUser(null);
     localStorage.removeItem('restaurantOS_currentUser');
   };
 
-  const signup = (name: string, email: string, phone: string, password: string, role: 'admin' | 'manager' | 'kitchen_staff' | 'customer' = 'customer') => {
+  const signup = async (name: string, email: string, phone: string, password: string, role: 'admin' | 'customer' | 'manager' | 'kitchen_staff' = 'customer') => {
+    if (isSupabaseActive) {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            name,
+            phone
+          }
+        }
+      });
+
+      if (error) {
+        console.error('Supabase Auth Sign Up error:', error.message);
+        alert(`Sign Up failed: ${error.message}`);
+        return;
+      }
+
+      if (data?.user) {
+        const userObj: UserProfile = {
+          id: data.user.id,
+          name,
+          phone,
+          email,
+          membership: 'bronze',
+          loyaltyPoints: 100,
+          lifetimeSpend: 0,
+          role
+        };
+        setCurrentUser(userObj);
+        localStorage.setItem('restaurantOS_currentUser', JSON.stringify(userObj));
+      }
+      return;
+    }
+
     const newUser: UserProfile = {
+      id: `USR00${Date.now().toString().slice(-4)}`,
       name,
       email,
       phone,
       membership: 'bronze',
-      loyaltyPoints: 100, // starting welcome points
+      loyaltyPoints: 100,
       lifetimeSpend: 0,
       role,
       password
