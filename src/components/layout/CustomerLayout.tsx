@@ -21,19 +21,6 @@ const CustomerLayout: React.FC = () => {
 
   const navigate = useNavigate();
 
-  // Route redirection guard: Block employees from customer side and redirect to operational layouts
-  useEffect(() => {
-    if (currentUser && currentUser.role !== 'customer') {
-      if (currentUser.role === 'admin' || currentUser.role === 'manager') {
-        navigate('/admin');
-      } else if (currentUser.role === 'kitchen_staff') {
-        navigate('/admin/kitchen');
-      } else if (currentUser.role === 'cashier' || currentUser.role === 'waiter') {
-        navigate('/admin/pos');
-      }
-    }
-  }, [currentUser, navigate]);
-
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
@@ -106,8 +93,22 @@ const CustomerLayout: React.FC = () => {
               )}
             </NavLink>
           )}
-          {currentUser?.role === 'admin' && (
-            <NavLink to="/admin" className={styles.navLink} style={{ color: 'var(--primary)' }}>Admin Suite</NavLink>
+          {currentUser && currentUser.role !== 'customer' && (
+            <NavLink 
+              to={
+                currentUser.role === 'admin' || currentUser.role === 'manager' ? '/admin' :
+                currentUser.role === 'kitchen_staff' ? '/admin/kitchen' : '/admin/pos'
+              } 
+              className={styles.navLink} 
+              style={{ color: 'var(--primary)', fontWeight: 'bold' }}
+            >
+              {
+                currentUser.role === 'admin' ? '👑 Admin Suite' :
+                currentUser.role === 'manager' ? '🏢 Manager Suite' :
+                currentUser.role === 'kitchen_staff' ? '👨‍🍳 Kitchen Display' :
+                currentUser.role === 'cashier' ? '💸 Cashier POS' : '🤵 Waiter POS'
+              }
+            </NavLink>
           )}
         </nav>
 
@@ -154,8 +155,23 @@ const CustomerLayout: React.FC = () => {
                   </div>
                   <div className={styles.dropdownDivider} />
                   <Link to="/user/dashboard" className={styles.dropdownItem} onClick={() => setShowUserDropdown(false)}>My Dashboard</Link>
-                  {currentUser.role === 'admin' && (
-                    <Link to="/admin" className={styles.dropdownItem} onClick={() => setShowUserDropdown(false)}>Admin Suite</Link>
+                  {currentUser.role !== 'customer' && (
+                    <Link 
+                      to={
+                        currentUser.role === 'admin' || currentUser.role === 'manager' ? '/admin' :
+                        currentUser.role === 'kitchen_staff' ? '/admin/kitchen' : '/admin/pos'
+                      } 
+                      className={styles.dropdownItem} 
+                      onClick={() => setShowUserDropdown(false)}
+                      style={{ color: 'var(--primary)', fontWeight: 'bold' }}
+                    >
+                      {
+                        currentUser.role === 'admin' ? 'Admin Suite' :
+                        currentUser.role === 'manager' ? 'Manager Suite' :
+                        currentUser.role === 'kitchen_staff' ? 'Kitchen Display' :
+                        currentUser.role === 'cashier' ? 'Cashier POS' : 'Waiter POS'
+                      }
+                    </Link>
                   )}
                   <button
                     className={styles.dropdownLogoutBtn}
