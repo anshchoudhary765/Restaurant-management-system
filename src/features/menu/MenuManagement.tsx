@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { BookOpen, Search, Plus, Edit, Trash2, Eye, EyeOff, Star, Clock, Flame, Award, Tag } from 'lucide-react';
-import { menuItems, menuCategories, MenuItem } from '../../data/mockMenu';
+import { menuCategories, MenuItem } from '../../data/mockMenu';
+import { useApp } from '../../context/AppContext';
+import { getDishImage } from '../../utils/imageMapper';
 
 const getBadgeStyle = (badge: string) => {
   switch (badge) {
@@ -13,6 +15,7 @@ const getBadgeStyle = (badge: string) => {
 };
 
 const MenuManagement: React.FC = () => {
+  const { menuItems } = useApp();
   const [activeCategory, setActiveCategory] = useState('all');
   const [search, setSearch] = useState('');
 
@@ -57,8 +60,15 @@ const MenuManagement: React.FC = () => {
             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-hover)'; (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; }}
             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--border-primary)'; (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; }}>
             {/* Image / Emoji */}
-            <div style={{ height: '120px', background: 'var(--bg-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '56px', position: 'relative' }}>
-              {item.image}
+            <div style={{ height: '120px', background: 'var(--bg-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
+              {(() => {
+                const resolvedImage = getDishImage(item.name, item.image);
+                return resolvedImage ? (
+                  <img src={resolvedImage} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                ) : (
+                  <span style={{ fontSize: '56px' }}>{item.image || '🍛'}</span>
+                );
+              })()}
               {/* Badges */}
               <div style={{ position: 'absolute', top: '8px', left: '8px', display: 'flex', gap: '4px' }}>
                 {item.badges.map(badge => (

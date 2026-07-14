@@ -26,6 +26,11 @@ const MenuManagement = lazy(() => import('./features/menu/MenuManagement'));
 const Login = lazy(() => import('./features/auth/Login'));
 const PlaceholderPage = lazy(() => import('./features/placeholder/PlaceholderPage'));
 
+const FinancePage = lazy(() => import('./features/finance/FinancePage'));
+const ReportsPage = lazy(() => import('./features/reports/ReportsPage'));
+const AnalyticsPage = lazy(() => import('./features/analytics/AnalyticsPage'));
+const MarketingPage = lazy(() => import('./features/marketing/MarketingPage'));
+
 // Wrapper components for lazy-loaded named exports
 const TablesPage = lazy(() => import('./features/pages/FeaturePages').then(m => ({ default: m.Tables })));
 const InventoryPage = lazy(() => import('./features/pages/FeaturePages').then(m => ({ default: m.Inventory })));
@@ -96,10 +101,10 @@ const App: React.FC = () => {
             <Route path="/admin/suppliers" element={<PlaceholderPage />} />
             <Route path="/admin/attendance" element={<PlaceholderPage />} />
             <Route path="/admin/loyalty" element={<PlaceholderPage />} />
-            <Route path="/admin/finance" element={<PlaceholderPage />} />
-            <Route path="/admin/reports" element={<PlaceholderPage />} />
-            <Route path="/admin/analytics" element={<PlaceholderPage />} />
-            <Route path="/admin/marketing" element={<PlaceholderPage />} />
+            <Route path="/admin/finance" element={<FinancePage />} />
+            <Route path="/admin/reports" element={<ReportsPage />} />
+            <Route path="/admin/analytics" element={<AnalyticsPage />} />
+            <Route path="/admin/marketing" element={<MarketingPage />} />
             <Route path="/admin/delivery" element={<PlaceholderPage />} />
             <Route path="/admin/branches" element={<PlaceholderPage />} />
             <Route path="/admin/reviews" element={<PlaceholderPage />} />
