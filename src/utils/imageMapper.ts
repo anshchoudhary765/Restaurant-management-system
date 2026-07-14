@@ -9,16 +9,16 @@ const IMAGE_MAP: Record<string, string> = {
   'chocolate lava cake': 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=600&h=450&q=80',
   'fish & chips': 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=600&h=450&q=80',
   'masala dosa': 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=600&h=450&q=80',
-  'garlic naan': 'https://images.unsplash.com/photo-1601050690597-df056fb4ce78?auto=format&fit=crop&w=600&h=450&q=80',
+  'garlic naan': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&h=450&q=80',
   'mango lassi': 'https://images.unsplash.com/photo-1532634922-8fe0b757fb13?auto=format&fit=crop&w=600&h=450&q=80',
   'tandoori chicken': 'https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?auto=format&fit=crop&w=600&h=450&q=80',
   'veg thali': 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&h=450&q=80',
   'burger': 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&h=450&q=80',
-  'pasta': 'https://images.unsplash.com/photo-1621996311210-911b3bc22026?auto=format&fit=crop&w=600&h=450&q=80',
+  'pasta': 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=600&h=450&q=80',
   'noodles': 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=600&h=450&q=80',
   'sushi': 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=600&h=450&q=80',
-  'dal': 'https://images.unsplash.com/photo-1546833998-877b37c2e5c4?auto=format&fit=crop&w=600&h=450&q=80',
-  'paneer': 'https://images.unsplash.com/photo-1631452180519-c014fe946bc0?auto=format&fit=crop&w=600&h=450&q=80'
+  'dal': 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&h=450&q=80',
+  'paneer': 'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=600&h=450&q=80'
 };
 
 const CATEGORY_FALLBACKS: Record<string, string> = {
@@ -28,7 +28,7 @@ const CATEGORY_FALLBACKS: Record<string, string> = {
   'salad': 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&h=450&q=80',
   'beverage': 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=600&h=450&q=80',
   'starter': 'https://images.unsplash.com/photo-1541529086526-db283c563270?auto=format&fit=crop&w=600&h=450&q=80',
-  'main': 'https://images.unsplash.com/photo-1544025162-811114bd47d5?auto=format&fit=crop&w=600&h=450&q=80',
+  'main': 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=600&h=450&q=80',
   'bread': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&h=450&q=80',
   'chicken': 'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=600&h=450&q=80',
   'veg': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=600&h=450&q=80'
