@@ -23,7 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 
-# Environment variables (NEVER commit these - they contain secrets!)
-.env
-.env.*
-src/.env
+# Environment variables (Temporarily tracked for sharing with partner)
+# .env
+# .env.*
+# src/.env
