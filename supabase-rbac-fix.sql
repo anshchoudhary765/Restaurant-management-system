@@ -1,6 +1,10 @@
 -- SQL Script to fix Row-Level Security (RLS) policies and triggers for the profiles table in Supabase.
 -- Copy and run this script in your Supabase project's SQL Editor (https://supabase.com/dashboard/project/_/sql).
 
+-- 0. Update check constraint on profiles.role column to permit the new cashier, waiter, and manager roles
+ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_role_check;
+ALTER TABLE public.profiles ADD CONSTRAINT profiles_role_check CHECK (role IN ('admin', 'customer', 'manager', 'kitchen_staff', 'cashier', 'waiter'));
+
 -- 1. Correct the handle_new_user database trigger function
 -- This ensures that when a new user signs up, the trigger function reads the 'role' 
 -- passed from auth metadata instead of hardcoding 'customer', and handles updates on conflict.
