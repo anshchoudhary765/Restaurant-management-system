@@ -531,6 +531,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     try {
       await supabase.from('reviews').insert({
+        id: newReview.id,
         customer_name: review.customerName,
         rating: review.rating,
         comment: review.comment,
@@ -692,7 +693,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       if (data?.user) {
-        const { data: profile } = await supabase
+        let { data: profile } = await supabase
           .from('profiles')
           .select('*')
           .eq('id', data.user.id)
@@ -702,6 +703,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (email.toLowerCase().startsWith('admin')) fallbackRole = 'admin';
         else if (email.toLowerCase().startsWith('manager')) fallbackRole = 'manager';
         else if (email.toLowerCase().startsWith('kitchen')) fallbackRole = 'kitchen_staff';
+
+        // Provision missing profile record in the database if it doesn't exist
+        if (!profile) {
+          const name = email.toLowerCase().startsWith('admin') ? 'Admin Manager' : 
+                       email.toLowerCase().startsWith('manager') ? 'Outlet Manager' : 
+                       email.toLowerCase().startsWith('kitchen') ? 'Head Chef' : 'Demo Customer';
+
+          const { data: newProfile, error: profileErr } = await supabase.from('profiles').insert({
+            id: data.user.id,
+            name,
+            phone: '+91 98765 00000',
+            email,
+            role: fallbackRole,
+            membership: 'bronze',
+            loyalty_points: 100,
+            lifetime_spend: 0
+          }).select().single();
+
+          if (!profileErr && newProfile) {
+            profile = newProfile;
+          }
+        }
 
         const userObj: UserProfile = {
           id: data.user.id,
@@ -780,6 +803,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           lifetimeSpend: 0,
           role
         };
+
+        // Seed the profile record in the database
+        await supabase.from('profiles').insert({
+          id: data.user.id,
+          name,
+          phone,
+          email,
+          role,
+          membership: 'bronze',
+          loyalty_points: 100,
+          lifetime_spend: 0
+        });
+
         setCurrentUser(userObj);
         localStorage.setItem('restaurantOS_currentUser', JSON.stringify(userObj));
       }
