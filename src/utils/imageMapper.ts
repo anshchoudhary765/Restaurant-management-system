@@ -35,30 +35,30 @@ const CATEGORY_FALLBACKS: Record<string, string> = {
 };
 
 export function getDishImage(name: string, fallbackUrl?: string | null): string | null {
+  // 1. Check if the database URL is provided and valid (starts with http or https)
+  if (fallbackUrl && (fallbackUrl.startsWith('http://') || fallbackUrl.startsWith('https://'))) {
+    return fallbackUrl;
+  }
+
   const cleanName = name.toLowerCase().trim();
 
-  // 1. Check exact match in frontend map
+  // 2. Fallback to exact match in frontend map
   if (IMAGE_MAP[cleanName]) {
     return IMAGE_MAP[cleanName];
   }
 
-  // 2. Check partial matches in name
+  // 3. Fallback to partial matches in name
   for (const [key, url] of Object.entries(IMAGE_MAP)) {
     if (cleanName.includes(key)) {
       return url;
     }
   }
 
-  // 3. Fallback based on generic keywords in the name
+  // 4. Fallback based on generic keywords in the name
   for (const [key, url] of Object.entries(CATEGORY_FALLBACKS)) {
     if (cleanName.includes(key)) {
       return url;
     }
-  }
-
-  // 4. If no frontend map matches, use the database URL if provided
-  if (fallbackUrl && (fallbackUrl.startsWith('http://') || fallbackUrl.startsWith('https://'))) {
-    return fallbackUrl;
   }
 
   // 5. Return null if no match found (caller will fallback to emoji)
