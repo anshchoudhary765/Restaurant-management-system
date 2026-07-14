@@ -18,6 +18,7 @@ const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [role, setRole] = useState<'admin' | 'customer' | 'manager' | 'kitchen_staff' | 'cashier' | 'waiter'>('customer');
   const [showPassword, setShowPassword] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
@@ -51,7 +52,7 @@ const Login: React.FC = () => {
           setIsLoading(false);
           return;
         }
-        signup(name, email, phone, password);
+        signup(name, email, phone, password, role);
         navigate(redirect);
       }
     } catch (err) {
@@ -134,6 +135,34 @@ const Login: React.FC = () => {
                   />
                 </div>
               </div>
+              <div className={styles.inputGroup}>
+                <label>Account Role</label>
+                <div className={styles.inputWrap}>
+                  <User size={16} />
+                  <select
+                    value={role}
+                    onChange={e => setRole(e.target.value as any)}
+                    required
+                    style={{
+                      width: '100%',
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--text-primary)',
+                      outline: 'none',
+                      fontSize: 'var(--text-sm)',
+                      cursor: 'pointer',
+                      padding: '0 8px'
+                    }}
+                  >
+                    <option value="customer" style={{ background: 'var(--bg-card)' }}>Customer</option>
+                    <option value="admin" style={{ background: 'var(--bg-card)' }}>Admin Manager</option>
+                    <option value="manager" style={{ background: 'var(--bg-card)' }}>Outlet Manager</option>
+                    <option value="kitchen_staff" style={{ background: 'var(--bg-card)' }}>Kitchen Staff</option>
+                    <option value="cashier" style={{ background: 'var(--bg-card)' }}>Cashier</option>
+                    <option value="waiter" style={{ background: 'var(--bg-card)' }}>Waiter</option>
+                  </select>
+                </div>
+              </div>
             </>
           )}
 
@@ -187,18 +216,28 @@ const Login: React.FC = () => {
 
         {/* Demo Credentials Helper Box */}
         <div className={styles.demoCredentialsBox}>
-          <div className={styles.demoTitle}>💡 Developer Demo Credentials</div>
-          <div className={styles.demoRow}>
-            <span>👑 Admin:</span> <strong>admin</strong> / <strong>123</strong>
-          </div>
-          <div className={styles.demoRow}>
-            <span>🏢 Manager:</span> <strong>manager</strong> / <strong>123</strong>
-          </div>
-          <div className={styles.demoRow}>
-            <span>👨‍🍳 Kitchen Staff:</span> <strong>kitchen</strong> / <strong>123</strong>
-          </div>
-          <div className={styles.demoRow}>
-            <span>🛍️ Customer:</span> <strong>customer</strong> / <strong>123</strong>
+          <div className={styles.demoTitle}>💡 Click to Auto-Fill Employee Logins</div>
+          <div className={styles.demoButtonsGrid}>
+            {[
+              { label: '👑 Admin', email: 'admin', pass: '123' },
+              { label: '🏢 Manager', email: 'manager', pass: '123' },
+              { label: '👨‍🍳 Kitchen Staff', email: 'kitchen', pass: '123' },
+              { label: '💸 Cashier', email: 'cashier', pass: '123' },
+              { label: '🤵 Waiter', email: 'waiter', pass: '123' },
+              { label: '🛍️ Customer', email: 'customer', pass: '123' }
+            ].map(cred => (
+              <button
+                key={cred.label}
+                type="button"
+                className={styles.demoFillBtn}
+                onClick={() => {
+                  setEmail(cred.email);
+                  setPassword(cred.pass);
+                }}
+              >
+                {cred.label}
+              </button>
+            ))}
           </div>
         </div>
       </div>

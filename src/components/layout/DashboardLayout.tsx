@@ -13,9 +13,10 @@ const DashboardLayout: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
-  // Route guard: routes only kitchen_staff can access
+  // Route guards for role-based authorization
   const kitchenOnlyRoutes = ['/admin/kitchen', '/admin/menu', '/admin/inventory'];
-  // Routes that require admin only
+  const cashierOnlyRoutes = ['/admin/pos', '/admin/orders'];
+  const waiterOnlyRoutes = ['/admin/pos', '/admin/kitchen', '/admin/tables', '/admin/reservations'];
   const adminOnlyRoutes = ['/admin/finance', '/admin/reports', '/admin/analytics', '/admin/marketing', '/admin/settings', '/admin/help', '/admin/notifications'];
 
   useEffect(() => {
@@ -27,12 +28,22 @@ const DashboardLayout: React.FC = () => {
       navigate('/');
       return;
     }
-    // Kitchen staff can only access their allowed routes
+    // Kitchen staff route guard
     if (currentUser.role === 'kitchen_staff') {
       const isAllowed = kitchenOnlyRoutes.some(r => location.pathname.startsWith(r));
       if (!isAllowed) { navigate('/admin/kitchen'); return; }
     }
-    // Manager cannot access admin-only routes
+    // Cashier route guard
+    if (currentUser.role === 'cashier') {
+      const isAllowed = cashierOnlyRoutes.some(r => location.pathname.startsWith(r));
+      if (!isAllowed) { navigate('/admin/pos'); return; }
+    }
+    // Waiter route guard
+    if (currentUser.role === 'waiter') {
+      const isAllowed = waiterOnlyRoutes.some(r => location.pathname.startsWith(r));
+      if (!isAllowed) { navigate('/admin/pos'); return; }
+    }
+    // Manager route guard
     if (currentUser.role === 'manager') {
       const isRestricted = adminOnlyRoutes.some(r => location.pathname.startsWith(r));
       if (isRestricted) { navigate('/admin'); return; }

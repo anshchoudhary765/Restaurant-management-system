@@ -48,7 +48,7 @@ export interface UserProfile {
   membership: 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond';
   loyaltyPoints: number;
   lifetimeSpend: number;
-  role: 'admin' | 'customer' | 'manager' | 'kitchen_staff';
+  role: 'admin' | 'customer' | 'manager' | 'kitchen_staff' | 'cashier' | 'waiter';
   password?: string;
 }
 
@@ -75,7 +75,7 @@ interface AppContextType {
   addLoyaltyPoints: (points: number) => void;
   login: (usernameOrEmail: string, password: string) => Promise<boolean>;
   logout: () => void;
-  signup: (name: string, email: string, phone: string, password: string, role?: 'admin' | 'customer' | 'manager' | 'kitchen_staff') => void;
+  signup: (name: string, email: string, phone: string, password: string, role?: 'admin' | 'customer' | 'manager' | 'kitchen_staff' | 'cashier' | 'waiter') => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -793,14 +793,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           'admin@restaurantos.com',
           'customer@restaurantos.com',
           'manager@restaurantos.com',
-          'kitchen@restaurantos.com'
+          'kitchen@restaurantos.com',
+          'cashier@restaurantos.com',
+          'waiter@restaurantos.com'
         ];
         const isDemo = demoEmails.includes(email.toLowerCase());
         const isDemoPassword = password === '123' || password === '123456';
         
         if (isDemo && isDemoPassword) {
           let name = 'Demo User';
-          let role: 'admin' | 'customer' | 'manager' | 'kitchen_staff' = 'customer';
+          let role: 'admin' | 'customer' | 'manager' | 'kitchen_staff' | 'cashier' | 'waiter' = 'customer';
 
           if (email.toLowerCase().startsWith('admin')) {
             name = 'Admin Manager';
@@ -811,6 +813,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           } else if (email.toLowerCase().startsWith('kitchen')) {
             name = 'Head Chef';
             role = 'kitchen_staff';
+          } else if (email.toLowerCase().startsWith('cashier')) {
+            name = 'Demo Cashier';
+            role = 'cashier';
+          } else if (email.toLowerCase().startsWith('waiter')) {
+            name = 'Demo Waiter';
+            role = 'waiter';
           } else if (email.toLowerCase().startsWith('customer')) {
             name = 'Demo Customer';
             role = 'customer';
@@ -864,16 +872,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .eq('id', data.user.id)
           .single();
 
-        let fallbackRole: 'admin' | 'customer' | 'manager' | 'kitchen_staff' = 'customer';
+        let fallbackRole: 'admin' | 'customer' | 'manager' | 'kitchen_staff' | 'cashier' | 'waiter' = 'customer';
         if (email.toLowerCase().startsWith('admin')) fallbackRole = 'admin';
         else if (email.toLowerCase().startsWith('manager')) fallbackRole = 'manager';
         else if (email.toLowerCase().startsWith('kitchen')) fallbackRole = 'kitchen_staff';
+        else if (email.toLowerCase().startsWith('cashier')) fallbackRole = 'cashier';
+        else if (email.toLowerCase().startsWith('waiter')) fallbackRole = 'waiter';
 
         // Provision missing profile record in the database if it doesn't exist
         if (!profile) {
           const name = email.toLowerCase().startsWith('admin') ? 'Admin Manager' : 
                        email.toLowerCase().startsWith('manager') ? 'Outlet Manager' : 
-                       email.toLowerCase().startsWith('kitchen') ? 'Head Chef' : 'Demo Customer';
+                       email.toLowerCase().startsWith('kitchen') ? 'Head Chef' : 
+                       email.toLowerCase().startsWith('cashier') ? 'Demo Cashier' : 
+                       email.toLowerCase().startsWith('waiter') ? 'Demo Waiter' : 'Demo Customer';
 
           const { data: newProfile, error: profileErr } = await supabase.from('profiles').insert({
             id: data.user.id,
@@ -896,7 +908,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           name: profile?.name || (
             email.toLowerCase().startsWith('admin') ? 'Admin Manager' : 
             email.toLowerCase().startsWith('manager') ? 'Outlet Manager' : 
-            email.toLowerCase().startsWith('kitchen') ? 'Head Chef' : 'Demo Customer'
+            email.toLowerCase().startsWith('kitchen') ? 'Head Chef' : 
+            email.toLowerCase().startsWith('cashier') ? 'Demo Cashier' : 
+            email.toLowerCase().startsWith('waiter') ? 'Demo Waiter' : 'Demo Customer'
           ),
           phone: profile?.phone || '+91 98765 00000',
           email: data.user.email || '',
@@ -938,7 +952,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.removeItem('restaurantOS_currentUser');
   };
 
-  const signup = async (name: string, email: string, phone: string, password: string, role: 'admin' | 'customer' | 'manager' | 'kitchen_staff' = 'customer') => {
+  const signup = async (name: string, email: string, phone: string, password: string, role: 'admin' | 'customer' | 'manager' | 'kitchen_staff' | 'cashier' | 'waiter' = 'customer') => {
     // Normalize demo passwords to satisfy Supabase 6-character minimum
     const safePassword = password === '123' ? '123456' : password;
 

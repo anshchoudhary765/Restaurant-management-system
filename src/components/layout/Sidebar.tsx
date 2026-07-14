@@ -31,11 +31,31 @@ interface SidebarProps {
 
 const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, mobileOpen, onMobileClose }) => {
   const location = useLocation();
-  const { orders, reservations } = useApp();
+  const { orders, reservations, currentUser } = useApp();
 
   const activeOrdersCount = orders.filter(o => ['pending', 'accepted', 'preparing', 'ready'].includes(o.status)).length;
   const kitchenOrdersCount = orders.filter(o => o.status === 'preparing').length;
   const upcomingResCount = reservations.filter(r => r.status === 'upcoming').length;
+
+  const filterItem = (path: string): boolean => {
+    if (!currentUser) return false;
+    const role = currentUser.role;
+    if (role === 'admin') return true;
+    if (role === 'kitchen_staff') {
+      return ['/admin/kitchen', '/admin/menu', '/admin/inventory'].includes(path);
+    }
+    if (role === 'cashier') {
+      return ['/admin/pos', '/admin/orders'].includes(path);
+    }
+    if (role === 'waiter') {
+      return ['/admin/pos', '/admin/kitchen', '/admin/tables', '/admin/reservations'].includes(path);
+    }
+    if (role === 'manager') {
+      const restricted = ['/admin/finance', '/admin/reports', '/admin/analytics', '/admin/marketing', '/admin/settings', '/admin/help', '/admin/notifications'];
+      return !restricted.includes(path);
+    }
+    return false;
+  };
 
   const navSections: NavSection[] = [
     {
@@ -119,10 +139,16 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, mobileOpen, onMo
 
         {/* Navigation */}
         <nav className={styles.nav}>
-          {navSections.map((section) => (
-            <div key={section.title} className={styles.navSection}>
-              <div className={styles.navSectionTitle}>{section.title}</div>
-              {section.items.map((item) => (
+          {navSections
+            .map((section) => ({
+              ...section,
+              items: section.items.filter(item => filterItem(item.path))
+            }))
+            .filter(section => section.items.length > 0)
+            .map((section) => (
+              <div key={section.title} className={styles.navSection}>
+                <div className={styles.navSectionTitle}>{section.title}</div>
+                {section.items.map((item) => (
                 <NavLink
                   key={item.path}
                   to={item.path}
