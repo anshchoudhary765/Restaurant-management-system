@@ -151,15 +151,15 @@ const Orders: React.FC = () => {
             </div>
 
             {/* Payment & Notes */}
-            <div className={styles.cardPaymentInfo} style={{ padding: '0 16px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                <span>Payment: <strong>{order.paymentMethod || 'N/A'}</strong></span>
-                <span style={{ color: order.paymentStatus === 'paid' ? 'var(--emerald-600)' : 'var(--orange-500)', fontWeight: 600 }}>
-                  {order.paymentStatus?.toUpperCase() || 'UNPAID'}
+            <div className={styles.cardPaymentInfo}>
+              <div className={styles.paymentRow}>
+                <span>Payment: <strong className={styles.paymentMethod}>{order.paymentMethod || 'COD'}</strong></span>
+                <span className={`${styles.paymentStatus} ${styles[order.paymentStatus || 'unpaid']}`}>
+                  {order.paymentStatus || 'unpaid'}
                 </span>
               </div>
               {order.notes && (
-                <div style={{ background: 'var(--bg-secondary)', padding: '8px', borderRadius: '6px', marginTop: '8px', fontStyle: 'italic', fontSize: '11px' }}>
+                <div className={styles.cardNotes}>
                   {order.notes}
                 </div>
               )}

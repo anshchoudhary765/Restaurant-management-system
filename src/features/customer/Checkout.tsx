@@ -84,6 +84,7 @@ const Checkout: React.FC = () => {
       id: orderId,
       orderNumber,
       customer: { name, phone },
+      customer_id: currentUser?.id || undefined,
       items: cart.map(c => ({ name: c.name, quantity: c.quantity, price: c.price, modifiers: c.customizations })),
       orderType: 'delivery' as const,
       status: 'pending' as const,

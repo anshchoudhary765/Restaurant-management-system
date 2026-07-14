@@ -2,6 +2,10 @@
 -- RestaurantOS Database Schema & Policies Migration Script
 -- =========================================================================
 
+-- OPTIONAL: Clean up existing tables to avoid conflicts
+-- DROP TABLE IF EXISTS public.order_items CASCADE;
+-- DROP TABLE IF EXISTS public.orders CASCADE;
+
 -- 1. PROFILES TABLE (Linked with Auth Users)
 CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid REFERENCES auth.users ON DELETE CASCADE PRIMARY KEY,
