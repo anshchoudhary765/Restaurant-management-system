@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { ShoppingBag, Calendar, User, ShoppingCart, X, Plus, Minus, Trash2, Eye, Type, Flame, MapPin } from 'lucide-react';
+import { ShoppingBag, Calendar, User, ShoppingCart, X, Plus, Minus, Trash2, Eye, Type, Flame, MapPin, Menu } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getDishImage } from '../../utils/imageMapper';
 import styles from './CustomerLayout.module.css';
@@ -14,6 +14,7 @@ const CustomerLayout: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   
   // Accessibility states
   const [highContrast, setHighContrast] = useState(false);
@@ -194,8 +195,54 @@ const CustomerLayout: React.FC = () => {
               <Link to="/login" className={`${styles.signInBtn} gradient-warm shadow-glow`}>Sign In</Link>
             </div>
           )}
+          {/* Mobile hamburger menu button */}
+          <button className={styles.mobileMenuBtn} onClick={() => setMobileNavOpen(true)} title="Menu">
+            <Menu size={20} />
+          </button>
         </div>
       </header>
+
+      {/* Mobile Navigation Drawer */}
+      <div className={`${styles.mobileNavOverlay} ${mobileNavOpen ? styles.open : ''}`} onClick={() => setMobileNavOpen(false)} />
+      <div className={`${styles.mobileNavDrawer} ${mobileNavOpen ? styles.open : ''}`}>
+        <div className={styles.mobileNavHeader}>
+          <span className={styles.mobileNavTitle}>Menu</span>
+          <button className={styles.mobileNavCloseBtn} onClick={() => setMobileNavOpen(false)}>
+            <X size={20} />
+          </button>
+        </div>
+        <nav className={styles.mobileNavLinks}>
+          <NavLink to="/" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} end onClick={() => setMobileNavOpen(false)}>Home</NavLink>
+          <NavLink to="/menu" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>Menu</NavLink>
+          <NavLink to="/brands" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>Brands</NavLink>
+          <NavLink to="/reservations" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>Reservations</NavLink>
+          <NavLink to="/catering" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>Catering</NavLink>
+          <NavLink to="/gift-cards" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>Gift Cards</NavLink>
+          <NavLink to="/locations" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>Locations</NavLink>
+          <NavLink to="/reviews" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>Reviews</NavLink>
+          {currentUser && (
+            <NavLink to="/user/dashboard" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>My Orders</NavLink>
+          )}
+          {currentUser && currentUser.role !== 'customer' && (
+            <NavLink
+              to={
+                currentUser.role === 'admin' || currentUser.role === 'manager' ? '/admin' :
+                currentUser.role === 'kitchen_staff' ? '/admin/kitchen' : '/admin/pos'
+              }
+              className={styles.mobileNavLink}
+              onClick={() => setMobileNavOpen(false)}
+              style={{ color: 'var(--primary)', fontWeight: 'bold' }}
+            >
+              {
+                currentUser.role === 'admin' ? '👑 Admin Suite' :
+                currentUser.role === 'manager' ? '🏢 Manager Suite' :
+                currentUser.role === 'kitchen_staff' ? '👨‍🍳 Kitchen Display' :
+                currentUser.role === 'cashier' ? '💸 Cashier POS' : '🤵 Waiter POS'
+              }
+            </NavLink>
+          )}
+        </nav>
+      </div>
 
       {/* Main Outlet */}
       <div style={{ marginTop: 'calc(var(--topnav-height) + 32px)', flex: 1, display: 'flex', flexDirection: 'column' }}>

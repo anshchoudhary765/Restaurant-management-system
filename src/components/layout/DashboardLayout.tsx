@@ -77,12 +77,15 @@ const DashboardLayout: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+
   const mainStyle: React.CSSProperties = {
-    marginLeft: sidebarCollapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)',
+    marginLeft: isMobile ? 0 : (sidebarCollapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)'),
     marginTop: 'var(--topnav-height)',
     minHeight: 'calc(100vh - var(--topnav-height))',
     transition: 'margin-left var(--duration-slow) var(--ease-out)',
     background: 'var(--bg-primary)',
+    padding: isMobile ? '0 var(--space-3)' : undefined,
   };
 
   return (
