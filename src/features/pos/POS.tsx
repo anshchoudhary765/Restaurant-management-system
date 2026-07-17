@@ -18,6 +18,7 @@ const POS: React.FC = () => {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'menu' | 'cart'>('menu');
 
   const filteredItems = menuItems.filter(item => {
     const matchCategory = activeCategory === 'all' || item.category === activeCategory;
@@ -57,8 +58,24 @@ const POS: React.FC = () => {
 
   return (
     <div className={styles.pos}>
+      {/* Bottom tab switcher for mobile */}
+      <div className={styles.mobileTabs}>
+        <button 
+          className={`${styles.tabBtn} ${activeTab === 'menu' ? styles.tabActive : ''}`}
+          onClick={() => setActiveTab('menu')}
+        >
+          🍽️ Menu ({filteredItems.length})
+        </button>
+        <button 
+          className={`${styles.tabBtn} ${activeTab === 'cart' ? styles.tabActive : ''}`}
+          onClick={() => setActiveTab('cart')}
+        >
+          🛒 Cart ({cart.reduce((sum, item) => sum + item.quantity, 0)})
+        </button>
+      </div>
+
       {/* Left Panel — Menu */}
-      <div className={styles.menuPanel}>
+      <div className={`${styles.menuPanel} ${activeTab === 'menu' ? styles.panelVisible : styles.panelHidden}`}>
         {/* Search */}
         <div className={styles.menuSearch}>
           <Search size={18} />
@@ -104,7 +121,7 @@ const POS: React.FC = () => {
       </div>
 
       {/* Right Panel — Cart */}
-      <div className={styles.cartPanel}>
+      <div className={`${styles.cartPanel} ${activeTab === 'cart' ? styles.panelVisible : styles.panelHidden}`}>
         <div className={styles.cartHeader}>
           <h2>Current Order</h2>
           <span className={styles.cartCount}>{cart.length} items</span>

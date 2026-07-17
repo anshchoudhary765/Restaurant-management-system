@@ -78,7 +78,7 @@ const TopNav: React.FC<TopNavProps> = ({ sidebarCollapsed, onMenuClick, onSearch
 
         <div className={styles.divider} />
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '0 4px' }}>
+        <div className={styles.wifiContainer} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '0 4px' }}>
           {isOnline ? <Wifi size={14} color="var(--status-success)" /> : <WifiOff size={14} color="var(--red-500)" />}
           <div className={`${styles.statusDot} ${!isOnline ? styles.statusOffline : ''}`} />
         </div>

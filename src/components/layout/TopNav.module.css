@@ -288,3 +288,35 @@
     display: none;
   }
 }
+
+@media (max-width: 500px) {
+  .wifiContainer {
+    display: none !important;
+  }
+  .quickAdd {
+    display: none !important;
+  }
+  .right {
+    gap: var(--space-1);
+  }
+  .profile {
+    padding: 0 var(--space-1);
+  }
+  .profile svg {
+    display: none !important;
+  }
+  .iconBtn {
+    width: 32px;
+    height: 32px;
+  }
+  .menuBtn {
+    width: 32px;
+    height: 32px;
+  }
+  .searchBtn {
+    padding: var(--space-1);
+  }
+  .topnav {
+    padding: 0 var(--space-2);
+  }
+}

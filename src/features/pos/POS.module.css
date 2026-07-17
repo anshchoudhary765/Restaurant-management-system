@@ -159,9 +159,66 @@
 }
 .quickBtn:hover { background: var(--glass-bg-hover); color: var(--text-primary); }
 
+/* Mobile responsive tabs switcher */
+.mobileTabs {
+  display: none;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-primary);
+  padding: var(--space-2);
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.tabBtn {
+  flex: 1;
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  background: transparent;
+  color: var(--text-secondary);
+  border: none;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all var(--duration-fast);
+}
+
+.tabActive {
+  background: var(--primary-subtle);
+  color: var(--primary);
+}
+
 @media (max-width: 768px) {
-  .pos { flex-direction: column; }
-  .cartPanel { width: 100%; max-height: 50vh; border-left: none; border-top: 1px solid var(--border-primary); }
-  .itemsGrid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
-  .paymentGrid { grid-template-columns: repeat(3, 1fr); }
+  .pos {
+    flex-direction: column;
+  }
+  .mobileTabs {
+    display: flex;
+  }
+  .panelHidden {
+    display: none !important;
+  }
+  .panelVisible {
+    display: flex !important;
+    flex: 1;
+    overflow-y: auto;
+  }
+  .cartPanel {
+    width: 100%;
+    border-left: none;
+    border-top: none;
+    padding: var(--space-4);
+  }
+  .menuPanel {
+    padding: var(--space-4);
+  }
+  .itemsGrid {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  }
+  .paymentGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
