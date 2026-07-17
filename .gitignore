@@ -23,6 +23,13 @@ dist-ssr
 *.sln
 *.sw?
 
+# Temporary scripts
+correct-db-roles.cjs
+download-and-update.cjs
+
+# Nested repo clone
+restaurant-management-system/
+
 # Environment variables (Temporarily tracked for sharing with partner)
 # .env
 # .env.*
