@@ -295,27 +295,29 @@ const Dashboard: React.FC = () => {
         <div className={styles.chartHeader}>
           <h3 className={styles.chartTitle}>Sales Heatmap — Peak Hours</h3>
         </div>
-        <div className={styles.heatmapGrid}>
-          {peakHoursHeatmap.map((dayData) => (
-            <React.Fragment key={dayData.day}>
-              <div className={styles.heatmapDay}>{dayData.day}</div>
-              {dayData.hours.map((intensity, hourIndex) => (
-                <div
-                  key={`${dayData.day}-${hourIndex}`}
-                  className={styles.heatmapCell}
-                  style={{ background: getHeatmapColor(intensity) }}
-                  title={`${dayData.day} ${hourIndex}:00 — ${intensity}% capacity`}
-                />
-              ))}
-            </React.Fragment>
-          ))}
-          <div className={styles.heatmapHours}>
-            <div />
-            {Array.from({ length: 24 }, (_, i) => (
-              <div key={i} className={styles.heatmapHour}>
-                {i % 3 === 0 ? `${i}` : ''}
-              </div>
+        <div className={styles.heatmapWrapper}>
+          <div className={styles.heatmapGrid}>
+            {peakHoursHeatmap.map((dayData) => (
+              <React.Fragment key={dayData.day}>
+                <div className={styles.heatmapDay}>{dayData.day}</div>
+                {dayData.hours.map((intensity, hourIndex) => (
+                  <div
+                    key={`${dayData.day}-${hourIndex}`}
+                    className={styles.heatmapCell}
+                    style={{ background: getHeatmapColor(intensity) }}
+                    title={`${dayData.day} ${hourIndex}:00 — ${intensity}% capacity`}
+                  />
+                ))}
+              </React.Fragment>
             ))}
+            <div className={styles.heatmapHours}>
+              <div />
+              {Array.from({ length: 24 }, (_, i) => (
+                <div key={i} className={styles.heatmapHour}>
+                  {i % 3 === 0 ? `${i}` : ''}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

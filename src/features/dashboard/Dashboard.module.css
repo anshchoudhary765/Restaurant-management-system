@@ -315,6 +315,18 @@
   text-align: center;
 }
 
+/* ---- Heatmap Scrollable Wrapper ---- */
+.heatmapWrapper {
+  overflow-x: auto;
+  width: 100%;
+  padding-bottom: var(--space-2);
+  scrollbar-width: thin;
+}
+
+.heatmapGrid {
+  min-width: 600px; /* Ensures cells stay legible and don't shrink/distort on small viewports */
+}
+
 /* ---- Responsive ---- */
 @media (max-width: 1200px) {
   .chartsSection {
@@ -331,12 +343,20 @@
   }
   .header {
     flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
   }
   .statsGrid {
     grid-template-columns: repeat(2, 1fr);
     gap: var(--space-3);
   }
   .bottomSection {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .statsGrid {
     grid-template-columns: 1fr;
   }
 }
