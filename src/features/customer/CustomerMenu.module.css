@@ -4,6 +4,9 @@
   margin: 0 auto;
   animation: fadeIn var(--duration-slow) var(--ease-out);
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  overflow-x: hidden;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 @media (min-width: 640px) {
@@ -23,6 +26,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .aiIconWrap {
@@ -122,6 +127,8 @@
   padding: var(--space-2) var(--space-1);
   margin-bottom: var(--space-8);
   scrollbar-width: none;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .categoryBar::-webkit-scrollbar {
@@ -602,7 +609,7 @@
   }
 
   .grid {
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: 1fr;
     gap: var(--space-4);
   }
 
