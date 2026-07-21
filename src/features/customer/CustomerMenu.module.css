@@ -573,7 +573,7 @@
 /* ---- Mobile Responsive ---- */
 @media (max-width: 768px) {
   .menuPage {
-    padding: var(--space-4) var(--space-3) var(--space-8);
+    padding: var(--space-8);
   }
 
   .aiComboBanner {
