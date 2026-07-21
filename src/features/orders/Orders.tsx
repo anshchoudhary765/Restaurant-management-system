@@ -44,12 +44,44 @@ const getTypeColor = (type: string): string => {
 };
 
 import { useApp } from '../../context/AppContext';
+import { supabase } from '../../lib/supabaseClient';
 
 const Orders: React.FC = () => {
   const { orders, updateOrderStatus } = useApp();
   const [activeTab, setActiveTab] = useState<OrderStatus | 'all'>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [search, setSearch] = useState('');
+
+  // Customer Profile states
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
+  const [customerProfile, setCustomerProfile] = useState<any>(null);
+  const [loadingProfile, setLoadingProfile] = useState(false);
+
+  const handleCustomerClick = async (customerId: string | undefined) => {
+    if (!customerId) return;
+    
+    setSelectedCustomerId(customerId);
+    setLoadingProfile(true);
+    setCustomerProfile(null);
+    
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', customerId)
+        .single();
+      
+      if (data) {
+        setCustomerProfile(data);
+      } else {
+        setCustomerProfile({ error: 'Customer details not found in database.' });
+      }
+    } catch (e) {
+      setCustomerProfile({ error: 'Failed to fetch customer profile details.' });
+    } finally {
+      setLoadingProfile(false);
+    }
+  };
 
   const filtered = orders.filter(order => {
     if (activeTab !== 'all' && order.status !== activeTab) return false;
@@ -125,10 +157,15 @@ const Orders: React.FC = () => {
             </div>
 
             {/* Customer */}
-            <div className={styles.cardCustomer}>
+            <div 
+              className={styles.cardCustomer} 
+              style={{ cursor: order.customer_id ? 'pointer' : 'default' }}
+              onClick={() => order.customer_id && handleCustomerClick(order.customer_id)}
+              title={order.customer_id ? "View Customer Details" : ""}
+            >
               <div className={styles.customerAvatar}>{order.customer.name.charAt(0)}</div>
               <div>
-                <div className={styles.customerName}>{order.customer.name}</div>
+                <div className={styles.customerName} style={{ textDecoration: order.customer_id ? 'underline' : 'none' }}>{order.customer.name}</div>
                 <div className={styles.cardMeta}>
                   <span className={styles.typeBadge} style={{ color: getTypeColor(order.orderType) }}>
                     {order.orderType}
@@ -208,6 +245,87 @@ const Orders: React.FC = () => {
           <ShoppingCart size={48} strokeWidth={1} />
           <h3>No orders found</h3>
           <p>Try adjusting your filters or search query</p>
+        </div>
+      )}
+      {/* Customer details modal */}
+      {selectedCustomerId && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(0, 0, 0, 0.4)',
+          backdropFilter: 'blur(4px)',
+          zIndex: 9999,
+          display: 'grid',
+          placeItems: 'center',
+          padding: '16px'
+        }} onClick={() => setSelectedCustomerId(null)}>
+          <div style={{
+            width: '100%',
+            maxWidth: '400px',
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-primary)',
+            borderRadius: '16px',
+            padding: '24px',
+            boxShadow: 'var(--shadow-xl)',
+            animation: 'scaleIn 200ms ease-out'
+          }} onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', borderBottom: '1px solid var(--border-primary)', paddingBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 'bold', color: 'var(--text-primary)' }}>Customer Profile Details</h3>
+              <button 
+                onClick={() => setSelectedCustomerId(null)} 
+                style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', color: 'var(--text-muted)' }}
+              >
+                ✕
+              </button>
+            </div>
+            {loadingProfile ? (
+              <div style={{ textAlign: 'center', padding: '24px' }}>Loading profile data...</div>
+            ) : customerProfile?.error ? (
+              <div style={{ color: 'var(--red-500)', fontSize: '14px', textAlign: 'center', padding: '12px 0' }}>{customerProfile.error}</div>
+            ) : customerProfile ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
+                  <div style={{
+                    width: '48px',
+                    height: '48px',
+                    borderRadius: '50%',
+                    background: 'var(--primary)',
+                    color: 'white',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 'bold',
+                    fontSize: '18px'
+                  }}>
+                    {customerProfile.name ? customerProfile.name.charAt(0).toUpperCase() : '?'}
+                  </div>
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: '16px', fontWeight: 'bold' }}>{customerProfile.name}</h4>
+                    <span style={{
+                      display: 'inline-block',
+                      marginTop: '4px',
+                      padding: '2px 8px',
+                      borderRadius: '9999px',
+                      fontSize: '11px',
+                      fontWeight: 'bold',
+                      background: 'var(--primary-subtle)',
+                      color: 'var(--primary)'
+                    }}>
+                      {customerProfile.membership ? customerProfile.membership.toUpperCase() : 'BRONZE'} Membership
+                    </span>
+                  </div>
+                </div>
+                
+                <div style={{ borderTop: '1px solid var(--border-primary)', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
+                  <div><strong>Email:</strong> {customerProfile.email}</div>
+                  <div><strong>Phone:</strong> {customerProfile.phone || 'Not provided'}</div>
+                  <div><strong>Loyalty Points:</strong> {customerProfile.loyalty_points || 0} pts</div>
+                  <div><strong>Lifetime Spend:</strong> ₹{Number(customerProfile.lifetime_spend || 0).toLocaleString()}</div>
+                  <div><strong>Registered:</strong> {customerProfile.created_at ? new Date(customerProfile.created_at).toLocaleDateString() : '-'}</div>
+                </div>
+              </div>
+            ) : null}
+          </div>
         </div>
       )}
     </div>

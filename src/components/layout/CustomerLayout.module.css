@@ -974,3 +974,26 @@
   box-shadow: 0 2px 4px rgba(224, 94, 43, 0.2);
 }
 
+/* ---- Footer Mobile Responsive ---- */
+@media (max-width: 768px) {
+  .footer {
+    padding: var(--space-8) var(--space-4) var(--space-4);
+  }
+
+  .footerGrid {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+
+  .footerBottom {
+    flex-direction: column;
+    text-align: center;
+    gap: var(--space-2);
+  }
+
+  .footerMeta {
+    justify-content: center;
+  }
+}
+

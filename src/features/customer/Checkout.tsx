@@ -9,7 +9,7 @@ import MockPaymentGateway from '../../components/payment/MockPaymentGateway';
 type Step = 'cart' | 'address' | 'payment' | 'success';
 
 const Checkout: React.FC = () => {
-  const { cart, removeFromCart, updateCartQty, clearCart, addOrder, userProfile, currentUser, addLoyaltyPoints } = useApp();
+  const { cart, removeFromCart, updateCartQty, clearCart, addOrder, userProfile, currentUser, addLoyaltyPoints, redeemGiftCard, purchaseGiftCard, addWalletFunds } = useApp();
   const navigate = useNavigate();
 
   // Redirect guard: if user is not logged in, redirect to login
@@ -27,9 +27,20 @@ const Checkout: React.FC = () => {
   const [phone, setPhone] = useState(currentUser?.phone || userProfile.phone);
   const [address, setAddress] = useState('Flat 402, Sunshine Residency, Bandra West');
   const [addressType, setAddressType] = useState<'Home' | 'Work' | 'Other'>('Home');
-  const [payment, setPayment] = useState<'online' | 'cod'>('online');
+  const [payment, setPayment] = useState<'online' | 'cod' | 'wallet'>('online');
   const [coupon, setCoupon] = useState('');
+
+  const hasGiftCard = cart.some(item => item.id.startsWith('GIFT-') || item.name.toLowerCase().includes('gift card'));
+
+  useEffect(() => {
+    if (hasGiftCard && payment !== 'online') {
+      setPayment('online');
+    }
+  }, [hasGiftCard, payment]);
   const [discountPercent, setDiscountPercent] = useState(0);
+  const [giftCardDiscount, setGiftCardDiscount] = useState(0);
+  const [appliedGiftCardCode, setAppliedGiftCardCode] = useState<string | null>(null);
+  const [purchasedGiftCardCodes, setPurchasedGiftCardCodes] = useState<string[]>([]);
   const [redeemPoints, setRedeemPoints] = useState(false);
   const [showPaymentGateway, setShowPaymentGateway] = useState(false);
   const [placedOrderId, setPlacedOrderId] = useState<string | null>(null);
@@ -48,25 +59,40 @@ const Checkout: React.FC = () => {
   const couponDiscount = Math.round(cartTotal * (discountPercent / 100));
   
   // 10 points = ₹1
-  const loyaltyPointsRedeemValue = redeemPoints ? Math.min(Math.floor(userProfile.loyaltyPoints / 10), cartTotal - couponDiscount) : 0;
+  const loyaltyPointsRedeemValue = redeemPoints ? Math.min(Math.floor(userProfile.loyaltyPoints / 10), cartTotal - couponDiscount - giftCardDiscount) : 0;
   
-  const subtotalAfterDiscounts = cartTotal - couponDiscount - loyaltyPointsRedeemValue;
+  const subtotalAfterDiscounts = cartTotal - couponDiscount - loyaltyPointsRedeemValue - giftCardDiscount;
   const taxes = Math.round(subtotalAfterDiscounts * 0.05);
   const grandTotal = Math.max(0, subtotalAfterDiscounts + deliveryFee + taxes);
 
-  const handleApplyCoupon = () => {
-    if (coupon.toUpperCase() === 'FIRST15') {
+  const handleApplyCoupon = async () => {
+    const code = coupon.trim();
+    if (!code) return;
+
+    if (code.toUpperCase().startsWith('GC-')) {
+      const res = await redeemGiftCard(code);
+      if (res.success && res.amount) {
+        setGiftCardDiscount(res.amount);
+        setAppliedGiftCardCode(code);
+        alert(`Gift Card of ₹${res.amount} applied successfully!`);
+      } else {
+        alert(res.error || 'Failed to apply gift card.');
+      }
+      return;
+    }
+
+    if (code.toUpperCase() === 'FIRST15') {
       setDiscountPercent(15);
       alert('15% discount applied!');
-    } else if (coupon.toUpperCase() === 'VIP30' && userProfile.membership === 'platinum') {
+    } else if (code.toUpperCase() === 'VIP30' && userProfile.membership === 'platinum') {
       setDiscountPercent(30);
       alert('Platinum VIP 30% discount applied!');
     } else {
-      alert('Invalid coupon code!');
+      alert('Invalid coupon or gift card code!');
     }
   };
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
     if (cart.length === 0) return;
 
     if (payment === 'online') {
@@ -74,12 +100,48 @@ const Checkout: React.FC = () => {
       return;
     }
 
+    if (payment === 'wallet') {
+      if (userProfile.walletBalance < grandTotal) {
+        alert('Insufficient wallet balance! Please add money to your wallet or select another payment option.');
+        return;
+      }
+      await addWalletFunds(-grandTotal);
+      processOrder('WALLET');
+      return;
+    }
+
     processOrder(null);
   };
 
-  const processOrder = (transactionId: string | null) => {
+  const processOrder = async (transactionId: string | null) => {
     const orderId = `ORD00${Date.now().toString().slice(-4)}`;
     const orderNumber = `#${Math.floor(1000 + Math.random() * 9000)}`;
+
+    // Purchase Gift Cards in the cart
+    const purchased: string[] = [];
+    for (const item of cart) {
+      if (item.id.startsWith('GIFT-') || item.name.toLowerCase().includes('gift card')) {
+        const match = item.customizations?.[0]?.match(/For:\s*(.*?)\s*\((.*?)\)/);
+        const recipientName = match ? match[1] : '';
+        const recipientEmail = match ? match[2] : '';
+        const note = item.customizations?.[1]?.replace('Note: ', '') || '';
+        const designMatch = item.name.match(/\((.*?)\)/);
+        const design = designMatch ? designMatch[1].toLowerCase() : 'classic';
+
+        const gcCode = await purchaseGiftCard(item.price, design, recipientName, recipientEmail, note);
+        if (gcCode) {
+          purchased.push(gcCode);
+        }
+      }
+    }
+    if (purchased.length > 0) {
+      setPurchasedGiftCardCodes(purchased);
+    }
+
+    let notesStr = transactionId ? `Paid via Online Gateway. Txn: ${transactionId}` : '';
+    if (purchased.length > 0) {
+      notesStr = `Gift Card Codes: ${purchased.join(', ')}. ${notesStr}`.trim();
+    }
 
     const newOrder = {
       id: orderId,
@@ -94,12 +156,17 @@ const Checkout: React.FC = () => {
       paymentMethod: payment.toUpperCase(),
       total: grandTotal,
       tax: taxes,
-      discount: couponDiscount + loyaltyPointsRedeemValue,
+      discount: couponDiscount + loyaltyPointsRedeemValue + giftCardDiscount,
       estimatedTime: 25,
-      notes: transactionId ? `Paid via Online Gateway. Txn: ${transactionId}` : undefined,
+      notes: notesStr || undefined,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
+
+    // Complete redemption if a gift card was applied
+    if (appliedGiftCardCode) {
+      await redeemGiftCard(appliedGiftCardCode);
+    }
 
     // Add to operational context state
     addOrder(newOrder);
@@ -169,6 +236,20 @@ const Checkout: React.FC = () => {
               <span className={styles.infoValue}>25 – 30 minutes</span>
             </div>
           </div>
+
+          {purchasedGiftCardCodes.length > 0 && (
+            <div className={styles.successInfoCard} style={{ marginTop: '16px', background: 'rgba(139,92,246,0.06)', border: '1px dashed var(--purple-400)' }}>
+              <div className={styles.infoGroup}>
+                <span className={styles.infoLabel} style={{ color: 'var(--purple-600)', fontWeight: 'bold' }}>🎁 Purchased Gift Card Code(s)</span>
+                <span className={styles.infoValue} style={{ fontSize: '16px', fontWeight: '800', fontFamily: 'var(--font-mono)', letterSpacing: '0.05em', color: 'var(--text-primary)' }}>
+                  {purchasedGiftCardCodes.join(', ')}
+                </span>
+                <p style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                  Please share these codes with the recipients so they can redeem them on checkout!
+                </p>
+              </div>
+            </div>
+          )}
           <div className={styles.successActions}>
             <button onClick={() => navigate(`/track/${placedOrderId}`)} className={`${styles.trackBtn} gradient-warm shadow-glow`}>
               Track Live Order
@@ -325,20 +406,54 @@ const Checkout: React.FC = () => {
                   </label>
 
                   {/* Option 2: COD */}
-                  <label className={`${styles.paymentLabel} ${payment === 'cod' ? styles.paymentSelected : ''}`}>
+                  {!hasGiftCard ? (
+                    <label className={`${styles.paymentLabel} ${payment === 'cod' ? styles.paymentSelected : ''}`}>
+                      <input
+                        type="radio"
+                        name="payment-option"
+                        checked={payment === 'cod'}
+                        onChange={() => setPayment('cod')}
+                        className={styles.radioInput}
+                      />
+                      <div className={`${styles.optionIconBox} ${payment === 'cod' ? 'gradient-warm text-white' : ''}`}>
+                        <Wallet size={18} />
+                      </div>
+                      <div className={styles.optionText}>
+                        <div className={styles.optionTitle}>Cash on Delivery (COD)</div>
+                        <div className={styles.optionDesc}>Pay in cash when order arrives at your door</div>
+                      </div>
+                    </label>
+                  ) : (
+                    <div className={styles.paymentLabel} style={{ opacity: 0.5, cursor: 'not-allowed' }}>
+                      <div className={styles.optionIconBox}>
+                        <Wallet size={18} />
+                      </div>
+                      <div className={styles.optionText}>
+                        <div className={styles.optionTitle} style={{ color: 'var(--text-muted)' }}>Cash on Delivery (COD)</div>
+                        <div className={styles.optionDesc}>Not available for digital gift card purchases</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Option 3: Wallet */}
+                  <label className={`${styles.paymentLabel} ${payment === 'wallet' ? styles.paymentSelected : ''}`} style={userProfile.walletBalance < grandTotal ? { opacity: 0.6 } : {}}>
                     <input
                       type="radio"
                       name="payment-option"
-                      checked={payment === 'cod'}
-                      onChange={() => setPayment('cod')}
+                      checked={payment === 'wallet'}
+                      onChange={() => setPayment('wallet')}
                       className={styles.radioInput}
+                      disabled={userProfile.walletBalance < grandTotal}
                     />
-                    <div className={`${styles.optionIconBox} ${payment === 'cod' ? 'gradient-warm text-white' : ''}`}>
-                      <Wallet size={18} />
+                    <div className={`${styles.optionIconBox} ${payment === 'wallet' ? 'gradient-warm text-white' : ''}`}>
+                      <Wallet size={18} style={{ color: payment === 'wallet' ? 'white' : 'var(--primary)' }} />
                     </div>
                     <div className={styles.optionText}>
-                      <div className={styles.optionTitle}>Cash on Delivery (COD)</div>
-                      <div className={styles.optionDesc}>Pay in cash when order arrives at your door</div>
+                      <div className={styles.optionTitle}>Pay via Wallet</div>
+                      <div className={styles.optionDesc}>
+                        Deduct from balance (Available: ₹{userProfile.walletBalance})
+                        {userProfile.walletBalance < grandTotal && ' - Insufficient Funds'}
+                      </div>
                     </div>
                   </label>
                 </div>

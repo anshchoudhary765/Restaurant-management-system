@@ -77,6 +77,7 @@ const App: React.FC = () => {
             <Route path="/brands" element={<CloudKitchen />} />
             <Route path="/catering" element={<CateringGiftCards />} />
             <Route path="/gift-cards" element={<CateringGiftCards />} />
+            <Route path="/wallet" element={<CateringGiftCards />} />
             <Route path="/locations" element={<ReviewsLocations />} />
             <Route path="/reviews" element={<ReviewsLocations />} />
           </Route>

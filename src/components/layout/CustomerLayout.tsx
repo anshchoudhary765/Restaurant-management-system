@@ -84,6 +84,7 @@ const CustomerLayout: React.FC = () => {
           <NavLink to="/reservations" className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}>Reservations</NavLink>
           <NavLink to="/catering" className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}>Catering</NavLink>
           <NavLink to="/gift-cards" className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}>Gift Cards</NavLink>
+          <NavLink to="/wallet" className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}>Wallet</NavLink>
           <NavLink to="/locations" className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}>Locations</NavLink>
           <NavLink to="/reviews" className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}>Reviews</NavLink>
           {currentUser && (
@@ -218,6 +219,7 @@ const CustomerLayout: React.FC = () => {
           <NavLink to="/reservations" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>Reservations</NavLink>
           <NavLink to="/catering" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>Catering</NavLink>
           <NavLink to="/gift-cards" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>Gift Cards</NavLink>
+          <NavLink to="/wallet" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>Wallet</NavLink>
           <NavLink to="/locations" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>Locations</NavLink>
           <NavLink to="/reviews" className={({ isActive }) => `${styles.mobileNavLink} ${isActive ? styles.mobileNavLinkActive : ''}`} onClick={() => setMobileNavOpen(false)}>Reviews</NavLink>
           {currentUser && (
@@ -367,7 +369,9 @@ const CustomerLayout: React.FC = () => {
               <Link to="/locations" className={styles.footerLink}>Our Locations</Link>
               <Link to="/reviews" className={styles.footerLink}>Customer Reviews</Link>
               <Link to="/gift-cards" className={styles.footerLink}>Purchase Gift Cards</Link>
-              <Link to="/admin" className={styles.footerLink}>Dashboard Admin Suite</Link>
+              {currentUser && currentUser.role !== 'customer' && (
+                <Link to="/admin" className={styles.footerLink}>Dashboard Admin Suite</Link>
+              )}
             </div>
           </div>
         </div>

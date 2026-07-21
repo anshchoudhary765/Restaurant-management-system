@@ -17,7 +17,7 @@ interface Campaign {
 }
 
 const MarketingPage: React.FC = () => {
-  const { reviews } = useApp();
+  const { reviews, giftCards } = useApp();
   
   // 1. Calculate sentiment aggregates from Supabase reviews
   const positiveReviews = reviews.filter(r => r.sentiment === 'positive').length;
@@ -282,6 +282,63 @@ const MarketingPage: React.FC = () => {
               <p className={styles.emptyList}>No reviews synced from the database yet</p>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* Gift Cards Log Section */}
+      <div className={styles.sentimentCard} style={{ marginTop: '24px' }}>
+        <h3 className={styles.sectionTitle}><Gift size={16} /> Purchased & Redeemed Gift Cards</h3>
+        <div style={{ overflowX: 'auto' }}>
+          <table className={styles.table} style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 'var(--text-sm)' }}>
+            <thead>
+              <tr style={{ borderBottom: '2px solid var(--border-primary)', color: 'var(--text-secondary)' }}>
+                <th style={{ padding: '12px 8px' }}>Code</th>
+                <th style={{ padding: '12px 8px' }}>Amount</th>
+                <th style={{ padding: '12px 8px' }}>Recipient</th>
+                <th style={{ padding: '12px 8px' }}>Purchased By</th>
+                <th style={{ padding: '12px 8px' }}>Status</th>
+                <th style={{ padding: '12px 8px' }}>Redeemed By</th>
+                <th style={{ padding: '12px 8px' }}>Redeemed At</th>
+              </tr>
+            </thead>
+            <tbody>
+              {giftCards.map(gc => (
+                <tr key={gc.id} style={{ borderBottom: '1px solid var(--border-primary)' }}>
+                  <td style={{ padding: '12px 8px', fontWeight: 'bold', fontFamily: 'var(--font-mono)' }}>{gc.code}</td>
+                  <td style={{ padding: '12px 8px', color: 'var(--primary)', fontWeight: 'bold' }}>₹{gc.amount}</td>
+                  <td style={{ padding: '12px 8px' }}>
+                    <div style={{ fontWeight: 'bold' }}>{gc.recipientName}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{gc.recipientEmail}</div>
+                  </td>
+                  <td style={{ padding: '12px 8px' }}>
+                    <div>{gc.purchasedByName || 'Guest'}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{gc.purchasedByEmail || '-'}</div>
+                  </td>
+                  <td style={{ padding: '12px 8px' }}>
+                    <span style={{
+                      padding: '2px 8px',
+                      borderRadius: '9999px',
+                      fontSize: '11px',
+                      fontWeight: 'bold',
+                      background: gc.redeemed ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.1)',
+                      color: gc.redeemed ? 'var(--red-500)' : 'var(--emerald-600)'
+                    }}>
+                      {gc.redeemed ? 'Redeemed' : 'Active'}
+                    </span>
+                  </td>
+                  <td style={{ padding: '12px 8px', fontWeight: '500' }}>{gc.redeemedByName || '-'}</td>
+                  <td style={{ padding: '12px 8px', color: 'var(--text-muted)' }}>
+                    {gc.redeemedAt ? new Date(gc.redeemedAt).toLocaleString() : '-'}
+                  </td>
+                </tr>
+              ))}
+              {giftCards.length === 0 && (
+                <tr>
+                  <td colSpan={7} className={styles.emptyList}>No gift card records found</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

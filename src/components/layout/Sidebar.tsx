@@ -51,7 +51,7 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggle, mobileOpen, onMo
       return ['/admin/pos', '/admin/kitchen', '/admin/tables', '/admin/reservations'].includes(path);
     }
     if (role === 'manager') {
-      const restricted = ['/admin/finance', '/admin/reports', '/admin/analytics', '/admin/marketing', '/admin/settings', '/admin/help', '/admin/notifications'];
+      const restricted = ['/admin/finance', '/admin/reports', '/admin/analytics', '/admin/settings', '/admin/help', '/admin/notifications'];
       return !restricted.includes(path);
     }
     return false;

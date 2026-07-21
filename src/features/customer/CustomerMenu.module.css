@@ -222,7 +222,7 @@
 }
 
 .cardEmoji {
-  font-size: 76px;
+  font-size: 48px;
   transition: transform var(--duration-normal);
 }
 
@@ -568,4 +568,160 @@
 
 .confirmBtn:hover {
   opacity: 0.95;
+}
+
+/* ---- Mobile Responsive ---- */
+@media (max-width: 768px) {
+  .menuPage {
+    padding: var(--space-4) var(--space-3) var(--space-8);
+  }
+
+  .aiComboBanner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--space-4);
+    margin-bottom: var(--space-5);
+  }
+
+  .aiTextContent {
+    min-width: 0;
+  }
+
+  .aiComboCta {
+    width: 100%;
+    text-align: center;
+    padding: var(--space-3);
+  }
+
+  .searchControls {
+    max-width: 100%;
+  }
+
+  .gridTitle {
+    font-size: var(--text-lg);
+  }
+
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .cardImgWrap {
+    height: 160px;
+  }
+
+  .cardEmoji {
+    font-size: 36px;
+  }
+
+  .cardBody {
+    padding: var(--space-4);
+  }
+
+  .cardName {
+    font-size: var(--text-md);
+  }
+
+  .cardDesc {
+    font-size: var(--text-xs);
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    margin-bottom: var(--space-2);
+  }
+
+  .cardMeta {
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+
+  .cardFooter {
+    padding-top: var(--space-2);
+  }
+
+  .cardPrice {
+    font-size: var(--text-base);
+  }
+
+  .categoryBar {
+    margin-bottom: var(--space-4);
+    padding: var(--space-1) 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .dialog {
+    max-width: 95vw;
+    padding: var(--space-4);
+  }
+}
+
+@media (max-width: 480px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+  }
+
+  .cardImgWrap {
+    height: 100px;
+  }
+
+  .cardEmoji {
+    font-size: 28px;
+  }
+
+  .cardBody {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .cardName {
+    font-size: 13px;
+  }
+
+  .cardDesc {
+    display: none;
+  }
+
+  .cardMeta {
+    display: none;
+  }
+
+  .categoryBadge {
+    font-size: 9px;
+    padding: 1px 4px;
+  }
+
+  .dietDotOuter {
+    height: 14px;
+    width: 14px;
+  }
+
+  .dietDotInner {
+    height: 6px;
+    width: 6px;
+  }
+
+  .cardFooter {
+    padding-top: var(--space-2);
+  }
+
+  .cardPrice {
+    font-size: 13px;
+  }
+
+  .addBtn, .unavailableBtn {
+    height: 26px;
+    padding: 0 var(--space-3);
+    font-size: 10px;
+  }
+
+  .qtyBtn {
+    width: 22px;
+    height: 22px;
+    font-size: 10px;
+  }
+
+  .qtyVal {
+    font-size: 11px;
+  }
 }

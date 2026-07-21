@@ -49,7 +49,41 @@ export interface UserProfile {
   loyaltyPoints: number;
   lifetimeSpend: number;
   role: 'admin' | 'customer' | 'manager' | 'kitchen_staff' | 'cashier' | 'waiter';
+  walletBalance: number;
   password?: string;
+}
+
+export interface GiftCard {
+  id: string;
+  code: string;
+  amount: number;
+  design: string;
+  recipientName: string;
+  recipientEmail: string;
+  note: string;
+  purchasedBy?: string;
+  purchasedByName?: string;
+  purchasedByEmail?: string;
+  redeemed: boolean;
+  redeemedBy?: string;
+  redeemedByName?: string;
+  redeemedAt?: string;
+  createdAt: string;
+}
+
+export interface CateringRequest {
+  id: string;
+  customerName: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  guests: number;
+  tier: string;
+  serviceType: string;
+  total: number;
+  status: string;
+  notes?: string;
+  eventDate?: string;
+  createdAt: string;
 }
 
 interface AppContextType {
@@ -59,6 +93,8 @@ interface AppContextType {
   tables: RestaurantTable[];
   menuItems: MenuItem[];
   cart: CartItem[];
+  giftCards: GiftCard[];
+  cateringRequests: CateringRequest[];
   userProfile: UserProfile;
   currentUser: UserProfile | null;
   addOrder: (order: Order) => void;
@@ -71,8 +107,13 @@ interface AppContextType {
   removeFromCart: (itemId: string) => void;
   updateCartQty: (itemId: string, qty: number) => void;
   clearCart: () => void;
-  updateUserProfile: (profile: Partial<UserProfile>) => void;
+  updateUserProfile: (profile: Partial<UserProfile>) => Promise<void>;
   addLoyaltyPoints: (points: number) => void;
+  purchaseGiftCard: (amount: number, design: string, recipientName: string, recipientEmail: string, note: string) => Promise<string | null>;
+  redeemGiftCard: (code: string) => Promise<{ success: boolean; amount?: number; error?: string }>;
+  submitCateringRequest: (req: Omit<CateringRequest, 'id' | 'status' | 'createdAt'>) => Promise<void>;
+  addWalletFunds: (amount: number) => Promise<void>;
+  redeemGiftCardToWallet: (code: string) => Promise<{ success: boolean; amount?: number; error?: string }>;
   login: (usernameOrEmail: string, password: string) => Promise<boolean>;
   logout: () => void;
   signup: (name: string, email: string, phone: string, password: string, role?: 'admin' | 'customer' | 'manager' | 'kitchen_staff' | 'cashier' | 'waiter') => void;
@@ -90,10 +131,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [giftCards, setGiftCards] = useState<GiftCard[]>([]);
+  const [cateringRequests, setCateringRequests] = useState<CateringRequest[]>([]);
 
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
     const saved = localStorage.getItem('restaurantOS_currentUser');
-    return saved ? JSON.parse(saved) : null;
+    if (saved) {
+      const u = JSON.parse(saved);
+      if (u.walletBalance === undefined) u.walletBalance = 0;
+      return u;
+    }
+    return null;
   });
 
   // Seed default demo accounts into localStorage if not exist
@@ -109,6 +157,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           loyaltyPoints: 5000,
           lifetimeSpend: 250000,
           role: 'admin',
+          walletBalance: 2500,
           password: '123'
         },
         {
@@ -119,6 +168,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           loyaltyPoints: 1200,
           lifetimeSpend: 34500,
           role: 'customer',
+          walletBalance: 500,
           password: '123'
         }
       ];
@@ -134,7 +184,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     membership: 'bronze',
     loyaltyPoints: 0,
     lifetimeSpend: 0,
-    role: 'customer'
+    role: 'customer',
+    walletBalance: 0
   };
 
   // --- Supabase Init and Real-time Listeners ---
@@ -370,6 +421,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           reply: r.reply || undefined
         })));
       }
+
+      // 6. Fetch Gift Cards
+      const { data: dbGiftCards, error: gcError } = await supabase.from('gift_cards').select('*').order('created_at', { ascending: false });
+      if (gcError && gcError.message?.includes('does not exist')) {
+        console.warn('Supabase Migration Notice: "gift_cards" table does not exist yet. Please execute supabase_migration_v2.sql in your Supabase SQL Editor.');
+      } else if (dbGiftCards) {
+        setGiftCards(dbGiftCards.map(gc => ({
+          id: gc.id,
+          code: gc.code,
+          amount: Number(gc.amount),
+          design: gc.design || 'classic',
+          recipientName: gc.recipient_name || '',
+          recipientEmail: gc.recipient_email || '',
+          note: gc.note || '',
+          purchasedBy: gc.purchased_by || undefined,
+          purchasedByName: gc.purchased_by_name || undefined,
+          purchasedByEmail: gc.purchased_by_email || undefined,
+          redeemed: gc.redeemed || false,
+          redeemedBy: gc.redeemed_by || undefined,
+          redeemedByName: gc.redeemed_by_name || undefined,
+          redeemedAt: gc.redeemed_at || undefined,
+          createdAt: gc.created_at,
+        })));
+      }
+
+      // 7. Fetch Catering Requests
+      const { data: dbCatering, error: catError } = await supabase.from('catering_requests').select('*').order('created_at', { ascending: false });
+      if (catError && catError.message?.includes('does not exist')) {
+        console.warn('Supabase Migration Notice: "catering_requests" table does not exist yet. Please execute supabase_migration_v2.sql in your Supabase SQL Editor.');
+      } else if (dbCatering) {
+        setCateringRequests(dbCatering.map(cr => ({
+          id: cr.id,
+          customerName: cr.customer_name,
+          customerPhone: cr.customer_phone || undefined,
+          customerEmail: cr.customer_email || undefined,
+          guests: cr.guests,
+          tier: cr.tier,
+          serviceType: cr.service_type,
+          total: Number(cr.total),
+          status: cr.status || 'pending',
+          notes: cr.notes || undefined,
+          eventDate: cr.event_date || undefined,
+          createdAt: cr.created_at,
+        })));
+      }
     };
 
     fetchDatabase();
@@ -417,6 +513,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
       .subscribe();
 
+    const giftCardsSubscription = supabase
+      .channel('gift-cards-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'gift_cards' }, () => {
+        fetchDatabase();
+      })
+      .subscribe();
+
+    const cateringSubscription = supabase
+      .channel('catering-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'catering_requests' }, () => {
+        fetchDatabase();
+      })
+      .subscribe();
+
     return () => {
       supabase.removeChannel(ordersSubscription);
       supabase.removeChannel(orderItemsSubscription);
@@ -424,6 +534,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       supabase.removeChannel(reviewsSubscription);
       supabase.removeChannel(tablesSubscription);
       supabase.removeChannel(menuSubscription);
+      supabase.removeChannel(giftCardsSubscription);
+      supabase.removeChannel(cateringSubscription);
     };
   }, []);
 
@@ -449,7 +561,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             membership: profile.membership || 'bronze',
             loyaltyPoints: profile.loyalty_points || 0,
             lifetimeSpend: Number(profile.lifetime_spend || 0),
-            role: profile.role || 'customer'
+            role: profile.role || 'customer',
+            walletBalance: Number(profile.wallet_balance || 0)
           };
           setCurrentUser(userObj);
           localStorage.setItem('restaurantOS_currentUser', JSON.stringify(userObj));
@@ -476,7 +589,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             membership: profile.membership || 'bronze',
             loyaltyPoints: profile.loyalty_points || 0,
             lifetimeSpend: Number(profile.lifetime_spend || 0),
-            role: profile.role || 'customer'
+            role: profile.role || 'customer',
+            walletBalance: Number(profile.wallet_balance || 0)
           };
           setCurrentUser(userObj);
           localStorage.setItem('restaurantOS_currentUser', JSON.stringify(userObj));
@@ -629,9 +743,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addReservation = async (res: Omit<Reservation, 'id' | 'status' | 'isVIP'>) => {
     const isVIP = userProfile.membership === 'platinum' || userProfile.membership === 'diamond';
+    const generateUUID = () => {
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    };
+    const resId = generateUUID();
     const newRes: Reservation = {
       ...res,
-      id: `RES00${reservations.length + 1}`,
+      id: resId,
       status: 'upcoming',
       isVIP,
     };
@@ -640,11 +761,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!isSupabaseActive) return;
 
     try {
-      // Validate customer UUID
       const isUUID = currentUser?.id && currentUser.id.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
       const customerId = isUUID ? currentUser.id : null;
 
       await supabase.from('reservations').insert({
+        id: resId,
         customer_id: customerId,
         customer_name: res.customer.name,
         customer_phone: res.customer.phone,
@@ -681,9 +802,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const addReview = async (review: Omit<Review, 'id' | 'time' | 'sentiment'>) => {
     const sentiment = review.rating >= 4 ? 'positive' : review.rating <= 2 ? 'negative' : 'neutral';
+    const generateUUID = () => {
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    };
+    const reviewId = generateUUID();
     const newReview: Review = {
       ...review,
-      id: `REV00${reviews.length + 1}`,
+      id: reviewId,
       time: 'Just now',
       sentiment,
     };
@@ -692,8 +820,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!isSupabaseActive) return;
 
     try {
+      const isUUID = currentUser?.id && currentUser.id.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+      const customerId = isUUID ? currentUser.id : null;
+
       await supabase.from('reviews').insert({
-        id: newReview.id,
+        id: reviewId,
+        customer_id: customerId,
         customer_name: review.customerName,
         rating: review.rating,
         comment: review.comment,
@@ -742,7 +874,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCart([]);
   };
 
-  const updateUserProfile = (profile: Partial<UserProfile>) => {
+  const updateUserProfile = async (profile: Partial<UserProfile>) => {
     if (!currentUser) return;
     const updated = { ...currentUser, ...profile };
     setCurrentUser(updated);
@@ -753,6 +885,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const usersList: UserProfile[] = JSON.parse(savedUsers);
       const updatedList = usersList.map(u => u.email === currentUser.email ? { ...u, ...profile } : u);
       localStorage.setItem('restaurantOS_users', JSON.stringify(updatedList));
+    }
+
+    if (isSupabaseActive && currentUser.id) {
+      try {
+        const updates: any = {};
+        if (profile.name !== undefined) updates.name = profile.name;
+        if (profile.phone !== undefined) updates.phone = profile.phone;
+        if (profile.membership !== undefined) updates.membership = profile.membership;
+        if (profile.loyaltyPoints !== undefined) updates.loyalty_points = profile.loyaltyPoints;
+        if (profile.lifetimeSpend !== undefined) updates.lifetime_spend = profile.lifetimeSpend;
+        if (profile.walletBalance !== undefined) updates.wallet_balance = profile.walletBalance;
+
+        if (Object.keys(updates).length > 0) {
+          await supabase.from('profiles').update(updates).eq('id', currentUser.id);
+        }
+      } catch (e) {
+        console.error('Failed to sync profile update to Supabase:', e);
+      }
     }
   };
 
@@ -918,6 +1068,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           membership: (profile?.membership as any) || 'bronze',
           loyaltyPoints: profile?.loyalty_points || 0,
           lifetimeSpend: Number(profile?.lifetime_spend || 0),
+          walletBalance: Number(profile?.wallet_balance || 0),
           role: (profile?.role as any) || fallbackRole
         };
 
@@ -985,7 +1136,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           membership: 'bronze',
           loyaltyPoints: 100,
           lifetimeSpend: 0,
-          role
+          role,
+          walletBalance: 0
         };
 
         // Seed the profile record in the database
@@ -997,7 +1149,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           role,
           membership: 'bronze',
           loyalty_points: 100,
-          lifetime_spend: 0
+          lifetime_spend: 0,
+          wallet_balance: 0
         });
 
         setCurrentUser(userObj);
@@ -1014,6 +1167,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       membership: 'bronze',
       loyaltyPoints: 100,
       lifetimeSpend: 0,
+      walletBalance: 0,
       role,
       password
     };
@@ -1028,12 +1182,134 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('restaurantOS_currentUser', JSON.stringify(newUser));
   };
 
+  // --- Gift Card Functions ---
+  const generateGiftCardCode = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const seg = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    return `GC-${seg()}-${seg()}`;
+  };
+
+  const purchaseGiftCard = async (amount: number, design: string, recipientName: string, recipientEmail: string, note: string): Promise<string | null> => {
+    const code = generateGiftCardCode();
+    const isUUID = currentUser?.id && currentUser.id.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    const purchaserId = isUUID ? currentUser!.id : null;
+
+    const newGC: GiftCard = {
+      id: `gc-${Date.now()}`,
+      code,
+      amount,
+      design,
+      recipientName,
+      recipientEmail,
+      note,
+      purchasedBy: purchaserId || undefined,
+      purchasedByName: currentUser?.name,
+      purchasedByEmail: currentUser?.email,
+      redeemed: false,
+      createdAt: new Date().toISOString(),
+    };
+    setGiftCards(prev => [newGC, ...prev]);
+
+    if (isSupabaseActive) {
+      try {
+        await supabase.from('gift_cards').insert({
+          code,
+          amount,
+          design,
+          recipient_name: recipientName,
+          recipient_email: recipientEmail,
+          note,
+          purchased_by: purchaserId,
+          purchased_by_name: currentUser?.name || 'Guest',
+          purchased_by_email: currentUser?.email || '',
+        });
+      } catch (e) {
+        console.error('Failed to insert gift card', e);
+      }
+    }
+    return code;
+  };
+
+  const redeemGiftCard = async (code: string): Promise<{ success: boolean; amount?: number; error?: string }> => {
+    const card = giftCards.find(gc => gc.code === code);
+    if (!card) return { success: false, error: 'Gift card not found. Please check the code.' };
+    if (card.redeemed) return { success: false, error: 'This gift card has already been redeemed.' };
+
+    // Update locally
+    setGiftCards(prev => prev.map(gc => gc.code === code ? { ...gc, redeemed: true, redeemedByName: currentUser?.name, redeemedAt: new Date().toISOString() } : gc));
+
+    if (isSupabaseActive) {
+      try {
+        const isUUID = currentUser?.id && currentUser.id.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+        await supabase.from('gift_cards').update({
+          redeemed: true,
+          redeemed_by: isUUID ? currentUser!.id : null,
+          redeemed_by_name: currentUser?.name || 'Guest',
+          redeemed_at: new Date().toISOString(),
+        }).eq('code', code);
+      } catch (e) {
+        console.error('Failed to redeem gift card', e);
+      }
+    }
+    return { success: true, amount: card.amount };
+  };
+
+  // --- Catering Request Function ---
+  const submitCateringRequest = async (req: Omit<CateringRequest, 'id' | 'status' | 'createdAt'>) => {
+    const newReq: CateringRequest = {
+      ...req,
+      id: `CAT-${Date.now()}`,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    setCateringRequests(prev => [newReq, ...prev]);
+
+    if (!isSupabaseActive) return;
+
+    try {
+      const isUUID = currentUser?.id && currentUser.id.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+      await supabase.from('catering_requests').insert({
+        customer_id: isUUID ? currentUser!.id : null,
+        customer_name: req.customerName,
+        customer_phone: req.customerPhone || '',
+        customer_email: req.customerEmail || '',
+        guests: req.guests,
+        tier: req.tier,
+        service_type: req.serviceType,
+        total: req.total,
+        notes: req.notes || '',
+        event_date: req.eventDate || '',
+      });
+    } catch (e) {
+      console.error('Failed to submit catering request', e);
+    }
+  };
+
+  const addWalletFunds = async (amount: number) => {
+    if (!currentUser) return;
+    const newBalance = (currentUser.walletBalance || 0) + amount;
+    await updateUserProfile({
+      walletBalance: newBalance
+    });
+  };
+
+  const redeemGiftCardToWallet = async (code: string): Promise<{ success: boolean; amount?: number; error?: string }> => {
+    const res = await redeemGiftCard(code);
+    if (res.success && res.amount) {
+      await addWalletFunds(res.amount);
+      return { success: true, amount: res.amount };
+    }
+    return res;
+  };
+
   return (
     <AppContext.Provider value={{
-      orders, reservations, reviews, tables, menuItems, cart, userProfile, currentUser,
+      orders, reservations, reviews, tables, menuItems, cart, giftCards, cateringRequests, userProfile, currentUser,
       addOrder, updateOrderStatus, addReservation, updateReservationStatus,
       addReview, replyToReview, addToCart, removeFromCart, updateCartQty, clearCart,
-      updateUserProfile, addLoyaltyPoints, login, logout, signup
+      updateUserProfile, addLoyaltyPoints, purchaseGiftCard, redeemGiftCard, submitCateringRequest,
+      addWalletFunds, redeemGiftCardToWallet,
+      login, logout, signup
     }}>
       {children}
     </AppContext.Provider>
